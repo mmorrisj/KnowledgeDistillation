@@ -37,10 +37,55 @@ Set these as environment variables, or in a `.env` file in the repo root.
 | `HOST` | `127.0.0.1` | Address to listen on. Use `0.0.0.0` to accept connections from other machines. |
 | `PORT` | `8000` | Port to listen on. |
 | `SITE_DIST` | `site/dist` | Folder holding the built site. |
-| `TRACKING_ENABLED` | `false` | Instructor tracking. Not implemented yet; leave it off. |
+| `TRACKING_ENABLED` | `false` | Instructor tracking. See "Turning tracking on" below. |
 
 With tracking off, the site has no accounts and no database. Each student's
 progress and quiz answers are saved in their own browser.
+
+## Turning tracking on
+
+Tracking is being built in three parts. **Only the first is done:** the server
+can identify who is making a request. It does not yet store progress, and there
+is no instructor page. Until those arrive, turning tracking on changes nothing a
+student sees; it lets you confirm the server reads your tokens correctly.
+
+Tracking has no login page. It expects the hosting environment to add a signed
+token (a JWT) to every request, in a request header. The server checks the
+token's signature, expiry, issuer and audience before it trusts anything in it.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `AUTH_HEADER_NAME` | none | The request header that holds the token. A `Bearer ` prefix is accepted. |
+| `AUTH_ISSUER` | none | The issuer (`iss`) the token must name. |
+| `AUTH_AUDIENCE` | none | The audience (`aud`) the token must name. |
+| `AUTH_VERIFY_AUDIENCE` | `true` | Set to `false` only if your tokens carry no audience. |
+| `AUTH_PUBLIC_KEY_FILE` | none | Path to the issuer's public key, in PEM format. |
+| `AUTH_JWKS_URL` | none | Address of the issuer's key set. Must start with `https://`. |
+| `AUTH_ALGORITHMS` | `RS256` | Signing algorithms to accept, separated by commas. |
+| `AUTH_CLAIM_USER_ID` | `sub` | The claim that holds the user's ID. |
+| `AUTH_CLAIM_NAME` | `name` | The claim that holds the user's name. Optional in the token. |
+| `AUTH_CLAIM_EMAIL` | `email` | The claim that holds the user's email. Optional in the token. |
+| `INSTRUCTOR_CLAIM` | none | A claim that marks instructors, such as `roles`. |
+| `INSTRUCTOR_CLAIM_VALUE` | none | The value of that claim that means "instructor". The claim may be one value or a list. |
+| `INSTRUCTOR_IDS` | none | User IDs that are instructors, separated by commas. Use this if the token has no role claim. |
+
+Set exactly one of `AUTH_PUBLIC_KEY_FILE` and `AUTH_JWKS_URL`.
+
+Accepted algorithms are RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384,
+ES512 and EdDSA. Shared-secret algorithms such as HS256 are refused.
+
+Keys published the way an AWS Application Load Balancer does it (one address
+per key ID) are not supported yet.
+
+If tracking is on and a required setting is missing or wrong, the server stops
+at start-up and lists what to fix. It never runs with tracking on and tokens
+unchecked.
+
+To check your settings, open `/api/me` through the hosting environment. You
+should see your own ID, name and email, and whether you count as an instructor.
+A `401` answer means the token was missing or failed a check; the server log
+says which check, without printing the token. A `503` answer means the key set
+address could not be reached.
 
 ## Running as a service (Linux)
 
