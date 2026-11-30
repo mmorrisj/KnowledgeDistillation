@@ -1,0 +1,132 @@
+import { render, screen, within } from "@testing-library/react";
+import type { ClassSummary, Outline } from "../lib/instructor";
+import { resetSiteConfig } from "../lib/siteConfig";
+import InstructorDashboard, { MESSAGES } from "./InstructorDashboard";
+
+const outline: Outline = [
+  { title: "Foundations", lessons: [{ id: "m1/a", title: "Why distill" }, { id: "m1/b", title: "The map" }] },
+];
+
+const summary: ClassSummary = {
+  students: [
+    {
+      id: 1,
+      userId: "u-1",
+      name: "Ada",
+      email: "ada@example.test",
+      firstSeenAt: "2026-11-01T10:00:00+00:00",
+      lastSeenAt: "2026-11-20T10:00:00+00:00",
+      lessons: { "m1/a": "2026-11-02T10:00:00+00:00", "old/x": "2026-11-02T10:00:00+00:00" },
+      questionsAnswered: 4,
+      questionsCorrect: 3,
+    },
+    {
+      id: 2,
+      userId: "u-2",
+      name: null,
+      email: null,
+      firstSeenAt: "2026-11-01T10:00:00+00:00",
+      lastSeenAt: "2026-11-05T10:00:00+00:00",
+      lessons: {},
+      questionsAnswered: 0,
+      questionsCorrect: 0,
+    },
+  ],
+  questions: [
+    { lessonId: "m1/a", quizId: "q1", students: 1, correctFirstTry: 0, correctEventually: 1, attempts: 3 },
+  ],
+};
+
+function serve(status: number, body: unknown = null) {
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", async (url: string) => {
+    calls.push(url);
+    return { ok: status >= 200 && status < 300, status, json: async () => body };
+  });
+  return calls;
+}
+
+describe("InstructorDashboard", () => {
+  beforeEach(() => resetSiteConfig({ trackingEnabled: true }));
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    resetSiteConfig();
+  });
+
+  it("says tracking is off, and asks the server for nothing", async () => {
+    resetSiteConfig({ trackingEnabled: false });
+    const calls = serve(200, summary);
+    render(<InstructorDashboard outline={outline} />);
+    expect(await screen.findByText(MESSAGES.off)).toBeInTheDocument();
+    expect(calls).toEqual([]);
+  });
+
+  it.each([
+    [401, MESSAGES.signedOut],
+    [403, MESSAGES.notInstructor],
+    [500, MESSAGES.failed],
+  ])("explains a %i answer without showing a table", async (status, message) => {
+    serve(status, { detail: "x" });
+    render(<InstructorDashboard outline={outline} />);
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("explains a failed request and an answer of the wrong shape", async () => {
+    vi.stubGlobal("fetch", async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    const first = render(<InstructorDashboard outline={outline} />);
+    expect(await screen.findByText(MESSAGES.failed)).toBeInTheDocument();
+    first.unmount();
+    serve(200, { students: "none" });
+    render(<InstructorDashboard outline={outline} />);
+    expect(await screen.findByText(MESSAGES.failed)).toBeInTheDocument();
+  });
+
+  it("says so when the class is empty", async () => {
+    serve(200, { students: [], questions: [] });
+    render(<InstructorDashboard outline={outline} />);
+    expect(await screen.findByText(MESSAGES.empty)).toBeInTheDocument();
+  });
+
+  it("shows each student, with a fallback name and counts that cannot exceed the course", async () => {
+    serve(200, summary);
+    render(<InstructorDashboard outline={outline} />);
+    const table = (await screen.findByText(/2 students have opened/)).closest("table")!;
+    const ada = within(table).getByRole("row", { name: /Ada/ });
+    expect(ada).toHaveTextContent("ada@example.test");
+    expect(ada).toHaveTextContent("1 of 2 (50%)"); // old/x is not in the outline
+    expect(ada).toHaveTextContent("3 of 4 (75%)");
+    const unnamed = within(table).getByRole("row", { name: /u-2/ });
+    expect(unnamed).toHaveTextContent("0 of 2 (0%)");
+    expect(unnamed).toHaveTextContent("None answered");
+  });
+
+  it("shows completion per lesson, including lessons the outline does not list", async () => {
+    serve(200, summary);
+    render(<InstructorDashboard outline={outline} />);
+    const foundations = (await screen.findByText("Foundations", { selector: "caption" })).closest("table")!;
+    expect(within(foundations).getByRole("row", { name: /Why distill/ })).toHaveTextContent("1 of 2 (50%)");
+    expect(within(foundations).getByRole("row", { name: /The map/ })).toHaveTextContent("0 of 2 (0%)");
+    expect(screen.getByRole("row", { name: /old\/x/ })).toHaveTextContent("1 of 2 (50%)");
+  });
+
+  it("shows results per question and warns they are not grades", async () => {
+    serve(200, summary);
+    render(<InstructorDashboard outline={outline} />);
+    const table = (await screen.findByText(/Results per question/)).closest("table")!;
+    const row = within(table).getByRole("row", { name: /Why distill/ });
+    expect(row).toHaveTextContent("q1");
+    expect(row).toHaveTextContent("0 of 1 (0%)");
+    expect(row).toHaveTextContent("1 of 1 (100%)");
+    expect(row).toHaveTextContent("3.0");
+    expect(screen.getByText(/not as grades/)).toBeInTheDocument();
+  });
+
+  it("says so when nobody has answered a question", async () => {
+    serve(200, { ...summary, questions: [] });
+    render(<InstructorDashboard outline={outline} />);
+    expect(await screen.findByText(MESSAGES.noAnswers)).toBeInTheDocument();
+  });
+});

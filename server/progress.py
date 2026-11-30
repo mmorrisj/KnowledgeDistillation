@@ -24,10 +24,20 @@ def touch_student(session: Session, identity: Identity) -> int:
     """Create the student on first sight, refresh name and email after that. Returns the row ID."""
     statement = (
         insert(Student)
-        .values(external_id=identity.user_id, name=identity.name, email=identity.email)
+        .values(
+            external_id=identity.user_id,
+            name=identity.name,
+            email=identity.email,
+            is_instructor=identity.is_instructor,
+        )
         .on_conflict_do_update(
             index_elements=[Student.external_id],
-            set_={"name": identity.name, "email": identity.email, "last_seen_at": sa.func.now()},
+            set_={
+                "name": identity.name,
+                "email": identity.email,
+                "is_instructor": identity.is_instructor,
+                "last_seen_at": sa.func.now(),
+            },
         )
         .returning(Student.id)
     )

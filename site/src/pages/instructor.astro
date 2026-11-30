@@ -1,0 +1,23 @@
+---
+import InstructorDashboard from "../components/InstructorDashboard";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { getNav } from "../lib/lessons";
+import "../styles/lesson.css";
+
+// Only the course outline is built into this page. Everything about students comes
+// from the server, and only for instructors.
+const outline = (await getNav())
+  .filter((module) => module.lessons.length > 0)
+  .map((module) => ({
+    title: module.title,
+    lessons: module.lessons.map(({ id, title }) => ({ id, title })),
+  }));
+---
+
+<BaseLayout title="Instructor view">
+  <header class="lesson-head">
+    <h1>Instructor view</h1>
+    <p class="lede">Who has done what, and where the class is getting stuck.</p>
+  </header>
+  <InstructorDashboard client:load outline={outline} />
+</BaseLayout>

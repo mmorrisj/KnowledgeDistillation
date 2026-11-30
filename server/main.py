@@ -95,6 +95,7 @@ def build_api(settings: Settings, tracking: Tracking | None) -> APIRouter:
     if tracking is not None:
         from sqlalchemy.orm import sessionmaker
 
+        from server.instructor_api import build_instructor_router
         from server.progress_api import build_progress_router
 
         current_identity = identity_dependency(settings, tracking.verifier)
@@ -113,6 +114,7 @@ def build_api(settings: Settings, tracking: Tracking | None) -> APIRouter:
 
         sessions = sessionmaker(tracking.engine, expire_on_commit=False)
         api.include_router(build_progress_router(current_identity, sessions))
+        api.include_router(build_instructor_router(current_identity, sessions))
 
     return api
 

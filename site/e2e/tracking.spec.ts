@@ -10,7 +10,8 @@ const NOTICE = "Your progress and quiz answers on this site are visible to your 
 test.skip(!process.env.KD_COURSE_TEST_DATABASE_URL, "needs KD_COURSE_TEST_DATABASE_URL");
 
 // The hosting environment adds the token to every request; here the browser does.
-const token = () => readFileSync(new URL("./.tracking-token", import.meta.url), "utf8").trim();
+const read = (name: string) => readFileSync(new URL(`./${name}`, import.meta.url), "utf8").trim();
+const token = () => read(".tracking-token");
 test.use({
   baseURL: TRACKED,
   extraHTTPHeaders: process.env.KD_COURSE_TEST_DATABASE_URL ? { "X-Test-Identity": token() } : {},
@@ -71,5 +72,48 @@ test("without a token the site still reads, but nothing is saved", async ({ brow
   await hydrated(page);
   await expect(page.getByRole("heading", { level: 1, name: "Component sampler" })).toBeVisible();
   expect((await page.request.get("/api/progress")).status()).toBe(401);
+  await context.close();
+});
+
+test("an instructor sees the class; a student does not", async ({ page, browser }) => {
+  // The student (this test's default identity) does some work.
+  const write = { "X-KD-Course": "1" };
+  await page.request.post("/api/progress/lessons", { data: { lesson_id: "01-foundations/01-why-distill" }, headers: write });
+  await page.request.post("/api/progress/quizzes", {
+    data: { lesson_id: "01-foundations/01-why-distill", quiz_id: "e2e-q", answer: "x", correct: false },
+    headers: write,
+  });
+
+  // The student is refused, on the page and at the API, and is offered no link.
+  await page.goto("/instructor/");
+  await hydrated(page);
+  await expect(page.getByText("This page is for instructors.")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Instructor view" })).toHaveCount(0);
+  expect((await page.request.get("/api/instructor/summary")).status()).toBe(403);
+
+  // The instructor gets a link from any page, and the tables.
+  const context = await browser.newContext({
+    baseURL: TRACKED,
+    extraHTTPHeaders: { "X-Test-Identity": read(".tracking-instructor-token") },
+  });
+  const teacher = await context.newPage();
+  await teacher.goto(LESSON);
+  await hydrated(teacher);
+  await teacher.getByRole("link", { name: "Instructor view" }).click();
+  await expect(teacher.getByRole("heading", { level: 1, name: "Instructor view" })).toBeVisible();
+  await hydrated(teacher);
+
+  const student = teacher.getByRole("row", { name: /Test Student/ });
+  await expect(student).toBeVisible();
+  await expect(student).toContainText(/1 of \d+ \(/);
+  await expect(teacher.getByRole("row", { name: /Why distill/ }).first()).toContainText(/[12] of \d+ \(/);
+  await expect(teacher.getByRole("row", { name: /e2e-q/ })).toContainText("0 of 1 (0%)");
+
+  for (const scheme of ["light", "dark"] as const) {
+    await teacher.emulateMedia({ colorScheme: scheme });
+    const results = await new AxeBuilder({ page: teacher }).analyze();
+    expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+  }
   await context.close();
 });

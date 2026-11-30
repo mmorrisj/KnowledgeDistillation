@@ -47,8 +47,7 @@ progress and quiz answers are saved in their own browser.
 With tracking on, the site saves each student's completed lessons and quiz
 answers on the server instead of in their browser, and every page shows this
 notice: "Your progress and quiz answers on this site are visible to your
-instructor." **Not built yet:** the instructor page. Until it arrives, the data
-is in the database but there is no page to view it.
+instructor." Instructors get an "Instructor view" link in that notice.
 
 Tracking needs two things: a way to know who each student is, and a Postgres
 database to store their progress in.
@@ -106,7 +105,8 @@ make migrate
 ```
 
 Three tables are created. `students` holds each student's ID from the token,
-their name and email, and when they were first and last seen. `lesson_progress`
+their name and email, whether they are an instructor, and when they were first
+and last seen. `lesson_progress`
 holds which lessons each student completed and when. `quiz_attempts` holds
 every answer a student gave to a question and whether it was right.
 
@@ -117,6 +117,26 @@ turned on stays in that browser; it is not copied to the server.
 
 Quiz answers are marked in the student's browser, and the browser reports the
 result. Treat the results as a guide to who needs help, not as grades.
+
+### The instructor view
+
+Instructors open `/instructor/`. It shows:
+
+- each student, how many lessons they completed, how many questions they got
+  right, and when they were last active;
+- each lesson, and how many students completed it;
+- each question, how many students answered it, how many were right the first
+  time and in the end, and the average number of tries.
+
+Who counts as an instructor comes from the token: set `INSTRUCTOR_CLAIM` and
+`INSTRUCTOR_CLAIM_VALUE`, or list user IDs in `INSTRUCTOR_IDS`. Anyone else who
+opens the page is told it is for instructors and gets no data.
+
+Instructors can read lessons and try questions like anyone else. Their own
+progress is kept for them but left out of the class numbers.
+
+Questions are listed by the ID the lesson file gives them, such as `q1`, next
+to the lesson's title.
 
 ### Start-up checks
 

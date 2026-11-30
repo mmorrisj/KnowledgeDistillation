@@ -30,6 +30,8 @@ class Student(Base):
     external_id: Mapped[str] = mapped_column(sa.Text, unique=True)  # the token's user ID
     name: Mapped[str | None] = mapped_column(sa.Text)
     email: Mapped[str | None] = mapped_column(sa.Text)
+    # From the person's latest token. Instructors are left out of the class summary.
+    is_instructor: Mapped[bool] = mapped_column(sa.Boolean, server_default=sa.false())
     first_seen_at: Mapped[datetime] = _now()
     last_seen_at: Mapped[datetime] = _now()
 

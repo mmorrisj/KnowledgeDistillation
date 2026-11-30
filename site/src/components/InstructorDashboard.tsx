@@ -1,0 +1,214 @@
+import { useEffect, useState } from "react";
+import {
+  displayName,
+  isClassSummary,
+  lessonRows,
+  lessonsDone,
+  outlineLessonIds,
+  percent,
+  questionRows,
+  type ClassSummary,
+  type Outline,
+} from "../lib/instructor";
+import { getSiteConfig } from "../lib/siteConfig";
+import "./components.css";
+
+export const MESSAGES = {
+  loading: "Loading the class summary.",
+  off: "Instructor tracking is off on this site, so there is nothing to show here.",
+  signedOut: "The site could not tell who you are. Open it the way your organisation provides, then reload.",
+  notInstructor: "This page is for instructors.",
+  failed: "Could not load the class summary. Reload the page to try again.",
+  empty: "No students have opened the course yet.",
+  noAnswers: "No student has answered a question yet.",
+} as const;
+
+type State =
+  | { kind: Exclude<keyof typeof MESSAGES, "empty" | "noAnswers"> }
+  | { kind: "ready"; summary: ClassSummary };
+
+async function loadState(): Promise<State> {
+  const { trackingEnabled } = await getSiteConfig();
+  if (!trackingEnabled) return { kind: "off" };
+  try {
+    const response = await fetch("/api/instructor/summary", { headers: { Accept: "application/json" } });
+    if (response.status === 401) return { kind: "signedOut" };
+    if (response.status === 403) return { kind: "notInstructor" };
+    const data: unknown = response.ok ? await response.json() : null;
+    return isClassSummary(data) ? { kind: "ready", summary: data } : { kind: "failed" };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
+function day(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+
+/** A count with its share of the whole, such as "3 of 20 (15%)". */
+function Share({ part, whole }: { part: number; whole: number }) {
+  return (
+    <>
+      {part} of {whole} <span className="share">({percent(part, whole)}%)</span>
+    </>
+  );
+}
+
+interface Props {
+  outline: Outline;
+}
+
+/** Completion per student and per lesson, and results per question. Instructors only. */
+export default function InstructorDashboard({ outline }: Props) {
+  const [state, setState] = useState<State>({ kind: "loading" });
+
+  useEffect(() => {
+    let active = true;
+    loadState().then((next) => active && setState(next));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (state.kind !== "ready") {
+    return (
+      <p className="card" role="status">
+        {MESSAGES[state.kind]}
+      </p>
+    );
+  }
+
+  const { students, questions } = state.summary;
+  const lessonIds = outlineLessonIds(outline);
+  const groups = lessonRows(outline, students);
+  const rows = questionRows(outline, questions);
+
+  if (students.length === 0) {
+    return (
+      <p className="card" role="status">
+        {MESSAGES.empty}
+      </p>
+    );
+  }
+
+  return (
+    <div className="instructor">
+      <section aria-labelledby="students-title">
+        <h2 id="students-title">Students</h2>
+        <div className="table-wrap">
+          <table className="data-table">
+            <caption>
+              {students.length} {students.length === 1 ? "student has" : "students have"} opened the course.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Lessons completed</th>
+                <th scope="col">Questions right</th>
+                <th scope="col">Last active</th>
+              </tr>
+            </thead>
+            <tbody>
+              {students.map((student) => (
+                <tr key={student.id}>
+                  <th scope="row">
+                    {displayName(student)}
+                    {student.email && student.email !== displayName(student) && (
+                      <span className="sub">{student.email}</span>
+                    )}
+                  </th>
+                  <td>
+                    <Share part={lessonsDone(student, lessonIds)} whole={lessonIds.length} />
+                  </td>
+                  <td>
+                    {student.questionsAnswered === 0 ? (
+                      "None answered"
+                    ) : (
+                      <Share part={student.questionsCorrect} whole={student.questionsAnswered} />
+                    )}
+                  </td>
+                  <td>{day(student.lastSeenAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="lessons-title">
+        <h2 id="lessons-title">Lessons</h2>
+        {groups.map((group) => (
+          <div className="table-wrap" key={group.title}>
+            <table className="data-table">
+              <caption>{group.title}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Lesson</th>
+                  <th scope="col">Students who completed it</th>
+                </tr>
+              </thead>
+              <tbody>
+                {group.lessons.map((lesson) => (
+                  <tr key={lesson.id}>
+                    <th scope="row">{lesson.title}</th>
+                    <td>
+                      <Share part={lesson.completed} whole={students.length} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="questions-title">
+        <h2 id="questions-title">Questions</h2>
+        <p className="feedback">
+          Each student's browser marks their answers and reports the result. Use these numbers to
+          see where the class is stuck, not as grades.
+        </p>
+        {rows.length === 0 ? (
+          <p className="card" role="status">
+            {MESSAGES.noAnswers}
+          </p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <caption>Results per question, among the students who answered it.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Lesson</th>
+                  <th scope="col">Question</th>
+                  <th scope="col">Students who answered</th>
+                  <th scope="col">Right first time</th>
+                  <th scope="col">Right in the end</th>
+                  <th scope="col">Average tries</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={`${row.lessonId}#${row.quizId}`}>
+                    <th scope="row">{row.lessonTitle}</th>
+                    <td>
+                      <code>{row.quizId}</code>
+                    </td>
+                    <td>{row.students}</td>
+                    <td>
+                      <Share part={row.correctFirstTry} whole={row.students} />
+                    </td>
+                    <td>
+                      <Share part={row.correctEventually} whole={row.students} />
+                    </td>
+                    <td>{row.averageTries.toFixed(1)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

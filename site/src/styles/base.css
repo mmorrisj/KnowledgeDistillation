@@ -211,6 +211,10 @@ mark {
 .tracking-notice p {
   margin: 0;
 }
+.tracking-notice a {
+  color: var(--ink);
+  font-weight: 600;
+}
 .tracking-unsaved:empty {
   display: none;
 }
@@ -267,4 +271,57 @@ mark {
 
 [hidden] {
   display: none !important;
+}
+
+/* Instructor view */
+.instructor section {
+  margin-top: var(--space-6);
+}
+.instructor h2 {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  margin: 0 0 var(--space-3);
+}
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.data-table caption {
+  text-align: left;
+  padding: var(--space-3) var(--space-4);
+  font-weight: 600;
+  color: var(--ink);
+}
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--line);
+  vertical-align: top;
+}
+.data-table thead th {
+  font-size: var(--step--1);
+  color: var(--muted);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.data-table tbody th {
+  font-weight: 600;
+}
+.data-table .sub {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+  font-size: var(--step--1);
+}
+.data-table .share {
+  color: var(--muted);
 }
