@@ -10,3 +10,4 @@ site/dist/
 test-results/
 playwright-report/
 results/
+site/e2e/.tracking-*

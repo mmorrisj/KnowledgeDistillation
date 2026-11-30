@@ -1,3 +1,6 @@
+import { ServerProgressStore } from "./serverProgress";
+import { getSiteConfig } from "./siteConfig";
+
 export type QuizRecord = { attempts: number; correct: boolean; lastAnswer: string };
 export type Progress = {
   lessons: Record<string, { completedAt: string }>;
@@ -97,17 +100,65 @@ export class LocalProgressStore implements ProgressStore {
   }
 }
 
-let shared: ProgressStore | null = null;
+/**
+ * A store that is picked after the page has asked the server how it is set up.
+ * Callers can use it straight away; calls wait for the choice.
+ */
+export class ChosenProgressStore implements ProgressStore {
+  private ready: Promise<ProgressStore>;
+  private listeners = new Set<(progress: Progress) => void>();
 
-/** The store every component shares. The tracking plan adds a server-backed branch here. */
+  constructor(choose: () => Promise<ProgressStore>) {
+    this.ready = choose().then((store) => {
+      store.subscribe((progress) => this.listeners.forEach((fn) => fn(progress)));
+      return store;
+    });
+  }
+
+  async load(): Promise<Progress> {
+    return (await this.ready).load();
+  }
+
+  async completeLesson(lessonId: string): Promise<void> {
+    return (await this.ready).completeLesson(lessonId);
+  }
+
+  async recordQuiz(lessonId: string, quizId: string, answer: string, correct: boolean): Promise<void> {
+    return (await this.ready).recordQuiz(lessonId, quizId, answer, correct);
+  }
+
+  subscribe(fn: (progress: Progress) => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+}
+
+let shared: ProgressStore | null = null;
+let serverStore: ServerProgressStore | null = null;
+
+/**
+ * The store every component shares: the course server when instructor tracking is on,
+ * this browser otherwise.
+ */
 export function getProgressStore(): ProgressStore {
-  shared ??= new LocalProgressStore();
+  shared ??= new ChosenProgressStore(async () => {
+    const { trackingEnabled } = await getSiteConfig();
+    if (!trackingEnabled) return new LocalProgressStore();
+    serverStore = new ServerProgressStore();
+    return serverStore;
+  });
   return shared;
+}
+
+/** The server-backed store, once tracking is known to be on. Null with tracking off. */
+export function getServerStore(): ServerProgressStore | null {
+  return serverStore;
 }
 
 /** Test hook: swap or reset the shared store. */
 export function setProgressStore(store: ProgressStore | null): void {
   shared = store;
+  serverStore = null;
 }
 
 export function percentComplete(progress: Progress, lessonIds: string[]): number {

@@ -84,6 +84,21 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     needs: [python, site]
+    # A real Postgres, so the browser test can run against a server with tracking on.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: kd
+          POSTGRES_PASSWORD: kd
+          POSTGRES_DB: kd_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kd -d kd_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      KD_COURSE_TEST_DATABASE_URL: postgresql+psycopg://kd:kd@127.0.0.1:5432/kd_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
