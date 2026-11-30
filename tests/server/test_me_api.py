@@ -10,8 +10,8 @@ DENIED = {"detail": "Not authenticated."}
 
 
 @pytest.fixture
-def tracked(auth_settings) -> TestClient:
-    return TestClient(create_app(auth_settings))
+def tracked(tracked_settings) -> TestClient:
+    return TestClient(create_app(tracked_settings))
 
 
 def test_tracking_off_has_no_me(client):
@@ -87,12 +87,12 @@ def test_rejections_are_logged_without_the_token(tracked, make_token, caplog):
     assert "private@example.test" not in caplog.text
 
 
-def test_keys_unavailable_is_a_server_problem(auth_settings, make_token, monkeypatch):
+def test_keys_unavailable_is_a_server_problem(tracked_settings, make_token, monkeypatch):
     def fail(self):
         raise jwt.PyJWKClientConnectionError("down")
 
     monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", fail)
-    settings = auth_settings.model_copy(
+    settings = tracked_settings.model_copy(
         update={"auth_public_key_file": None, "auth_jwks_url": "https://issuer.test/keys"}
     )
     response = TestClient(create_app(settings)).get(

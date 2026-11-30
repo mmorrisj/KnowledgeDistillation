@@ -93,3 +93,53 @@ def make_token(signing_key):
         return jwt.encode(payload, key or signing_key, algorithm=algorithm, headers=headers)
 
     return make
+
+
+def alembic_config(url: str):
+    from alembic.config import Config
+
+    config = Config(str(Path(__file__).parents[2] / "alembic.ini"))
+    config.set_main_option("script_location", str(Path(__file__).parents[2] / "server/migrations"))
+    config.set_main_option("sqlalchemy.url", url)
+    return config
+
+
+@pytest.fixture(scope="session")
+def database_url() -> str:
+    """A throwaway Postgres database. Tests that need one are skipped without it."""
+    import os
+
+    url = os.environ.get("KD_COURSE_TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("KD_COURSE_TEST_DATABASE_URL is not set")
+    return url
+
+
+@pytest.fixture(scope="session")
+def migrated(database_url: str) -> str:
+    from alembic import command
+
+    command.downgrade(alembic_config(database_url), "base")
+    command.upgrade(alembic_config(database_url), "head")
+    return database_url
+
+
+@pytest.fixture
+def engine(migrated: str):
+    import sqlalchemy as sa
+
+    from server.db import make_engine
+
+    engine = make_engine(migrated)
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("TRUNCATE students, lesson_progress, quiz_attempts RESTART IDENTITY")
+        )
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def tracked_settings(auth_settings: Settings, engine, migrated: str) -> Settings:
+    """Complete tracking settings, with an empty migrated database."""
+    return auth_settings.model_copy(update={"database_url": migrated})
