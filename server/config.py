@@ -38,11 +38,23 @@ class Settings(BaseSettings):
     instructor_claim_value: str = ""
     instructor_ids: str = ""
 
+    # Used only when tracking is on: where progress is stored.
+    database_url: str = ""
+
     def algorithms(self) -> list[str]:
         return _split(self.auth_algorithms)
 
     def instructor_id_set(self) -> frozenset[str]:
         return frozenset(_split(self.instructor_ids))
+
+    def database_problems(self) -> list[str]:
+        """What is missing or wrong in the database setting."""
+        url = self.database_url.strip()
+        if not url:
+            return ["DATABASE_URL is not set: the Postgres database that stores progress."]
+        if not url.startswith("postgresql+psycopg://"):
+            return ["DATABASE_URL must start with postgresql+psycopg://."]
+        return []
 
     def auth_problems(self) -> list[str]:
         """What is missing or wrong in the token settings. Empty means tracking can start."""

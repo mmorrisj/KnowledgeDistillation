@@ -44,10 +44,16 @@ progress and quiz answers are saved in their own browser.
 
 ## Turning tracking on
 
-Tracking is being built in three parts. **Only the first is done:** the server
-can identify who is making a request. It does not yet store progress, and there
-is no instructor page. Until those arrive, turning tracking on changes nothing a
-student sees; it lets you confirm the server reads your tokens correctly.
+Tracking is being built in parts. **Done so far:** the server identifies who is
+making a request, and stores and returns their progress through its API. **Not
+done yet:** the site still saves progress in the browser, and there is no
+instructor page. Until those arrive, turning tracking on changes nothing a
+student sees; it lets you confirm your tokens and database work.
+
+Tracking needs two things: a way to know who each student is, and a Postgres
+database to store their progress in.
+
+### Who the student is
 
 Tracking has no login page. It expects the hosting environment to add a signed
 token (a JWT) to every request, in a request header. The server checks the
@@ -77,15 +83,42 @@ ES512 and EdDSA. Shared-secret algorithms such as HS256 are refused.
 Keys published the way an AWS Application Load Balancer does it (one address
 per key ID) are not supported yet.
 
-If tracking is on and a required setting is missing or wrong, the server stops
-at start-up and lists what to fix. It never runs with tracking on and tokens
-unchecked.
 
 To check your settings, open `/api/me` through the hosting environment. You
 should see your own ID, name and email, and whether you count as an instructor.
 A `401` answer means the token was missing or failed a check; the server log
 says which check, without printing the token. A `503` answer means the key set
 address could not be reached.
+
+### The database
+
+Tracking stores progress in Postgres 14 or newer. Create an empty database and
+a user that owns it, then set:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATABASE_URL` | none | For example `postgresql+psycopg://user:password@localhost/kd_course`. |
+
+Create the tables, and run this again after every update of the course:
+
+```bash
+make migrate
+```
+
+Three tables are created. `students` holds each student's ID from the token,
+their name and email, and when they were first and last seen. `lesson_progress`
+holds which lessons each student completed and when. `quiz_attempts` holds
+every answer a student gave to a question and whether it was right.
+
+Quiz answers are marked in the student's browser, and the browser reports the
+result. Treat the results as a guide to who needs help, not as grades.
+
+### Start-up checks
+
+If tracking is on and anything is missing or wrong, the server stops at
+start-up and lists what to fix: a token setting, a database it cannot reach, or
+tables that are missing or out of date. It never runs with tracking on and
+tokens unchecked.
 
 ## Running as a service (Linux)
 

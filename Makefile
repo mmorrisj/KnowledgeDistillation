@@ -1,4 +1,4 @@
-.PHONY: install install-labs build serve dev test e2e lint
+.PHONY: install install-labs build serve dev test e2e lint migrate
 
 install: ## Install Python and site dependencies
 	uv sync
@@ -12,6 +12,9 @@ build: ## Build the lesson site into site/dist
 
 serve: ## Serve the built site and API on HOST:PORT (default 127.0.0.1:8000)
 	uv run kd-course-serve
+
+migrate: ## Tracking mode: create or update the database tables at DATABASE_URL
+	uv run alembic upgrade head
 
 dev: ## Live-reloading site for lesson authors (no API)
 	cd site && npm run dev
