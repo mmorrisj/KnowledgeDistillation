@@ -10,6 +10,7 @@ export const UNSAVED =
 export default function TrackingNotice() {
   const [tracking, setTracking] = useState(false);
   const [pending, setPending] = useState(0);
+  const [instructor, setInstructor] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -17,6 +18,10 @@ export default function TrackingNotice() {
     getSiteConfig().then(async ({ trackingEnabled }) => {
       if (!active || !trackingEnabled) return;
       setTracking(true);
+      fetch("/api/me", { headers: { Accept: "application/json" } })
+        .then((response) => (response.ok ? response.json() : null))
+        .then((me) => active && setInstructor(me?.is_instructor === true))
+        .catch(() => {});
       // Loading makes the shared store pick the server, and sends any saves left from earlier.
       await getProgressStore().load();
       const store = getServerStore();
@@ -34,6 +39,11 @@ export default function TrackingNotice() {
   return (
     <div className="tracking-notice">
       <p>{NOTICE}</p>
+      {instructor && (
+        <p>
+          <a href="/instructor/">Instructor view</a>
+        </p>
+      )}
       <p role="status" className="tracking-unsaved">
         {pending > 0 ? UNSAVED : ""}
       </p>

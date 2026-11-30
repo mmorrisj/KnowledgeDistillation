@@ -1,6 +1,6 @@
 """Serve the built site with instructor tracking on, for the browser test.
 
-Makes a throwaway signing key, writes a token for one student next to this file,
+Makes a throwaway signing key, writes tokens for one student and one instructor next to this file,
 prepares the test database, and starts the real server. Not for production use.
 """
 
@@ -44,6 +44,13 @@ def main() -> None:
         "name": "Test Student",
     }
     (HERE / ".tracking-token").write_text(jwt.encode(claims, key, algorithm="RS256"))
+    teacher = {
+        **claims,
+        "sub": "e2e-instructor",
+        "name": "Test Instructor",
+        "roles": ["instructor"],
+    }
+    (HERE / ".tracking-instructor-token").write_text(jwt.encode(teacher, key, algorithm="RS256"))
 
     config = Config(str(ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(ROOT / "server/migrations"))
@@ -65,6 +72,8 @@ def main() -> None:
         auth_issuer=ISSUER,
         auth_audience=AUDIENCE,
         auth_public_key_file=public_key_file,
+        instructor_claim="roles",
+        instructor_claim_value="instructor",
     )
     uvicorn.run(create_app(settings), host="127.0.0.1", port=int(os.environ.get("PORT", "8124")))
 

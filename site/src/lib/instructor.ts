@@ -1,0 +1,101 @@
+/** What `/api/instructor/summary` returns. */
+export type StudentSummary = {
+  id: number;
+  userId: string;
+  name: string | null;
+  email: string | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+  lessons: Record<string, string>;
+  questionsAnswered: number;
+  questionsCorrect: number;
+};
+export type QuestionSummary = {
+  lessonId: string;
+  quizId: string;
+  students: number;
+  correctFirstTry: number;
+  correctEventually: number;
+  attempts: number;
+};
+export type ClassSummary = { students: StudentSummary[]; questions: QuestionSummary[] };
+
+/** The course as the site was built: modules in order, each with its lessons in order. */
+export type Outline = { title: string; lessons: { id: string; title: string }[] }[];
+
+/** Heading for progress on lessons the current outline does not list, such as renamed ones. */
+export const OTHER = "Not in the current course outline";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function isClassSummary(value: unknown): value is ClassSummary {
+  return isRecord(value) && Array.isArray(value.students) && Array.isArray(value.questions);
+}
+
+/** A whole-number percentage. Zero when there is nothing to take a share of. */
+export function percent(part: number, whole: number): number {
+  return whole > 0 ? Math.round((part / whole) * 100) : 0;
+}
+
+/** What to call a student: their name, else their email, else the ID from their token. */
+export function displayName(student: Pick<StudentSummary, "name" | "email" | "userId">): string {
+  return student.name?.trim() || student.email?.trim() || student.userId;
+}
+
+export function outlineLessonIds(outline: Outline): string[] {
+  return outline.flatMap((module) => module.lessons.map((lesson) => lesson.id));
+}
+
+/** How many of the outline's lessons this student has completed. */
+export function lessonsDone(student: StudentSummary, lessonIds: string[]): number {
+  return lessonIds.filter((id) => id in student.lessons).length;
+}
+
+export type LessonRow = { id: string; title: string; completed: number };
+export type LessonGroup = { title: string; lessons: LessonRow[] };
+
+/** Per lesson, how many students completed it, grouped by module in course order. */
+export function lessonRows(outline: Outline, students: StudentSummary[]): LessonGroup[] {
+  const completed = new Map<string, number>();
+  for (const student of students) {
+    for (const id of Object.keys(student.lessons)) completed.set(id, (completed.get(id) ?? 0) + 1);
+  }
+  const groups: LessonGroup[] = outline.map((module) => ({
+    title: module.title,
+    lessons: module.lessons.map(({ id, title }) => ({ id, title, completed: completed.get(id) ?? 0 })),
+  }));
+  const known = new Set(outlineLessonIds(outline));
+  const other = [...completed.keys()].filter((id) => !known.has(id)).sort();
+  if (other.length > 0) {
+    groups.push({
+      title: OTHER,
+      lessons: other.map((id) => ({ id, title: id, completed: completed.get(id) ?? 0 })),
+    });
+  }
+  return groups;
+}
+
+export type QuestionRow = QuestionSummary & { lessonTitle: string; averageTries: number };
+
+/** Questions in course order, each with its lesson's title. Unlisted lessons come last. */
+export function questionRows(outline: Outline, questions: QuestionSummary[]): QuestionRow[] {
+  const lessons = outline.flatMap((module) => module.lessons);
+  const position = new Map(lessons.map((lesson, index) => [lesson.id, index]));
+  const title = new Map(lessons.map((lesson) => [lesson.id, lesson.title]));
+  const place = (id: string) => position.get(id) ?? Number.MAX_SAFE_INTEGER;
+  return questions
+    .map((question) => ({
+      ...question,
+      lessonTitle: title.get(question.lessonId) ?? question.lessonId,
+      averageTries:
+        question.students > 0 ? Math.round((question.attempts / question.students) * 10) / 10 : 0,
+    }))
+    .sort(
+      (a, b) =>
+        place(a.lessonId) - place(b.lessonId) ||
+        a.lessonId.localeCompare(b.lessonId) ||
+        a.quizId.localeCompare(b.quizId, undefined, { numeric: true }),
+    );
+}

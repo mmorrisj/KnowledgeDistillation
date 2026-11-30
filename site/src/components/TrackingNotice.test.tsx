@@ -47,4 +47,26 @@ describe("TrackingNotice", () => {
     await act(() => getProgressStore().completeLesson("m/b"));
     await waitFor(() => expect(screen.getByRole("status")).toBeEmptyDOMElement());
   });
+
+  it("links instructors, and only instructors, to the instructor view", async () => {
+    for (const isInstructor of [true, false]) {
+      resetSiteConfig({ trackingEnabled: true });
+      setProgressStore(null);
+      vi.stubGlobal("fetch", async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          url === "/api/me" ? { user_id: "u", is_instructor: isInstructor } : { lessons: {}, quizzes: {} },
+      }));
+      const view = render(<TrackingNotice />);
+      await screen.findByText(NOTICE);
+      if (isInstructor) {
+        expect(await screen.findByRole("link", { name: "Instructor view" })).toHaveAttribute("href", "/instructor/");
+      } else {
+        await act(async () => {});
+        expect(screen.queryByRole("link", { name: "Instructor view" })).toBeNull();
+      }
+      view.unmount();
+    }
+  });
 });
