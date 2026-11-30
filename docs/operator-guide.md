@@ -44,11 +44,11 @@ progress and quiz answers are saved in their own browser.
 
 ## Turning tracking on
 
-Tracking is being built in parts. **Done so far:** the server identifies who is
-making a request, and stores and returns their progress through its API. **Not
-done yet:** the site still saves progress in the browser, and there is no
-instructor page. Until those arrive, turning tracking on changes nothing a
-student sees; it lets you confirm your tokens and database work.
+With tracking on, the site saves each student's completed lessons and quiz
+answers on the server instead of in their browser, and every page shows this
+notice: "Your progress and quiz answers on this site are visible to your
+instructor." **Not built yet:** the instructor page. Until it arrives, the data
+is in the database but there is no page to view it.
 
 Tracking needs two things: a way to know who each student is, and a Postgres
 database to store their progress in.
@@ -109,6 +109,11 @@ Three tables are created. `students` holds each student's ID from the token,
 their name and email, and when they were first and last seen. `lesson_progress`
 holds which lessons each student completed and when. `quiz_attempts` holds
 every answer a student gave to a question and whether it was right.
+
+If a save cannot reach the server, the page keeps showing the student's work,
+says that some progress is not saved yet, and sends it again later, including
+after a reload. Progress a student made in their browser before tracking was
+turned on stays in that browser; it is not copied to the server.
 
 Quiz answers are marked in the student's browser, and the browser reports the
 result. Treat the results as a guide to who needs help, not as grades.
@@ -183,3 +188,8 @@ make e2e
 
 `make test` runs the linter, Python tests, site unit tests and type check.
 `make e2e` builds the site and runs a browser test against the real server.
+
+The tests for tracking mode need a throwaway Postgres database, and are skipped
+without one. To run them, set `KD_COURSE_TEST_DATABASE_URL` to its address
+before either command. The tests create, empty and drop the tracking tables in
+that database, so never point it at one you use.

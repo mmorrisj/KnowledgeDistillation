@@ -1,4 +1,5 @@
 ---
+import TrackingNotice from "../components/TrackingNotice";
 import "../styles/base.css";
 
 interface Props {
@@ -33,6 +34,7 @@ const hasSidebar = Astro.slots.has("sidebar");
         </nav>
       </div>
     </header>
+    <TrackingNotice client:load />
     <div class:list={["shell", { "no-sidebar": !hasSidebar }]}>
       {
         hasSidebar && (
