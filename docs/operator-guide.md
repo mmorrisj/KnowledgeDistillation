@@ -74,13 +74,38 @@ token's signature, expiry, issuer and audience before it trusts anything in it.
 | `INSTRUCTOR_CLAIM_VALUE` | none | The value of that claim that means "instructor". The claim may be one value or a list. |
 | `INSTRUCTOR_IDS` | none | User IDs that are instructors, separated by commas. Use this if the token has no role claim. |
 
-Set exactly one of `AUTH_PUBLIC_KEY_FILE` and `AUTH_JWKS_URL`.
+Set exactly one of `AUTH_PUBLIC_KEY_FILE`, `AUTH_JWKS_URL` and `AUTH_ALB_ARN` (see below).
 
 Accepted algorithms are RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384,
 ES512 and EdDSA. Shared-secret algorithms such as HS256 are refused.
 
-Keys published the way an AWS Application Load Balancer does it (one address
-per key ID) are not supported yet.
+### Behind an AWS Application Load Balancer
+
+If the load balancer signs users in (its "authenticate" listener action), it
+adds the token itself. Use these settings in place of a key file or key set
+address:
+
+| Variable | Value |
+|---|---|
+| `AUTH_HEADER_NAME` | `x-amzn-oidc-data` |
+| `AUTH_ALB_ARN` | The load balancer's ARN, such as `arn:aws:elasticloadbalancing:us-east-1:123456789012:loadbalancer/app/my-lb/50dc6c495c0c9188`. |
+| `AUTH_ISSUER` | Your identity provider's issuer address, as configured on the load balancer. |
+
+`AUTH_AUDIENCE` and `AUTH_ALGORITHMS` are not used: these tokens carry no
+audience and are always signed with ES256. The server checks that each token
+was signed by the load balancer named in `AUTH_ALB_ARN`, which stops a token
+from someone else's load balancer being accepted.
+
+The server fetches the load balancer's public keys from AWS over HTTPS, so the
+site host needs outbound access to `public-keys.auth.elb.<region>.amazonaws.com`
+(in GovCloud, `s3-<region>.amazonaws.com`). The China regions are not supported.
+
+Make sure the site can only be reached through the load balancer. Otherwise
+someone could reach it directly and the token check would be the only thing in
+their way.
+
+The claim names depend on your identity provider. `sub` is always present; name
+and email usually are. Open `/api/me` to see what the server reads.
 
 
 To check your settings, open `/api/me` through the hosting environment. You
