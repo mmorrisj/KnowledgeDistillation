@@ -112,3 +112,78 @@ export function questionRows(
         a.quizId.localeCompare(b.quizId, undefined, { numeric: true }),
     );
 }
+
+/** What `/api/instructor/students/<id>` returns. */
+export type GivenAnswer = { answer: string; correct: boolean; at: string };
+export type StudentQuestion = {
+  lessonId: string;
+  quizId: string;
+  correctFirstTry: boolean;
+  correctEventually: boolean;
+  answers: GivenAnswer[];
+};
+export type StudentDetail = {
+  student: Pick<StudentSummary, "id" | "userId" | "name" | "email" | "firstSeenAt" | "lastSeenAt">;
+  lessons: Record<string, string>;
+  questions: StudentQuestion[];
+};
+
+export function isStudentDetail(value: unknown): value is StudentDetail {
+  return (
+    isRecord(value) && isRecord(value.student) && isRecord(value.lessons) && Array.isArray(value.questions)
+  );
+}
+
+export type StudentLessonRow = { id: string; title: string; completedAt: string | null };
+export type StudentLessonGroup = { title: string; lessons: StudentLessonRow[] };
+
+/** Every lesson in course order with when this student completed it, or null if they have not. */
+export function studentLessonRows(outline: Outline, lessons: Record<string, string>): StudentLessonGroup[] {
+  const groups: StudentLessonGroup[] = outline.map((module) => ({
+    title: module.title,
+    lessons: module.lessons.map(({ id, title }) => ({ id, title, completedAt: lessons[id] ?? null })),
+  }));
+  const known = new Set(outlineLessonIds(outline));
+  const other = Object.keys(lessons)
+    .filter((id) => !known.has(id))
+    .sort();
+  if (other.length > 0) {
+    groups.push({
+      title: OTHER,
+      lessons: other.map((id) => ({ id, title: id, completedAt: lessons[id] })),
+    });
+  }
+  return groups;
+}
+
+export type StudentQuestionRow = StudentQuestion & { lessonTitle: string; text: string | null };
+
+/** This student's questions in course order, with lesson titles and wording. */
+export function studentQuestionRows(
+  outline: Outline,
+  questions: StudentQuestion[],
+  texts: QuestionText = {},
+): StudentQuestionRow[] {
+  const lessons = outline.flatMap((module) => module.lessons);
+  const position = new Map(lessons.map((lesson, index) => [lesson.id, index]));
+  const title = new Map(lessons.map((lesson) => [lesson.id, lesson.title]));
+  const place = (id: string) => position.get(id) ?? Number.MAX_SAFE_INTEGER;
+  return questions
+    .map((question) => ({
+      ...question,
+      lessonTitle: title.get(question.lessonId) ?? question.lessonId,
+      text: texts[`${question.lessonId}#${question.quizId}`] ?? null,
+    }))
+    .sort(
+      (a, b) =>
+        place(a.lessonId) - place(b.lessonId) ||
+        a.lessonId.localeCompare(b.lessonId) ||
+        a.quizId.localeCompare(b.quizId, undefined, { numeric: true }),
+    );
+}
+
+/** The student ID in a page address such as `?student=12`, or null. */
+export function selectedStudent(search: string): number | null {
+  const raw = new URLSearchParams(search).get("student");
+  return raw !== null && /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : null;
+}

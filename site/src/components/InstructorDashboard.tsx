@@ -7,11 +7,13 @@ import {
   outlineLessonIds,
   percent,
   questionRows,
+  selectedStudent,
   type ClassSummary,
   type Outline,
   type QuestionText,
 } from "../lib/instructor";
 import { getSiteConfig } from "../lib/siteConfig";
+import StudentDetail from "./StudentDetail";
 import "./components.css";
 
 export const MESSAGES = {
@@ -65,20 +67,43 @@ interface Props {
 /** Completion per student and per lesson, and results per question. Instructors only. */
 export default function InstructorDashboard({ outline, questionText = {} }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
+  // Which student is open, if any. Kept in the address so it can be linked and "Back" works.
+  const [selected, setSelected] = useState<number | null>(null);
 
   useEffect(() => {
     let active = true;
     loadState().then((next) => active && setState(next));
+    const fromAddress = () => setSelected(selectedStudent(window.location.search));
+    fromAddress();
+    window.addEventListener("popstate", fromAddress);
     return () => {
       active = false;
+      window.removeEventListener("popstate", fromAddress);
     };
   }, []);
+
+  function open(studentId: number | null) {
+    window.history.pushState(null, "", studentId === null ? "/instructor/" : `?student=${studentId}`);
+    setSelected(studentId);
+    window.scrollTo(0, 0);
+  }
 
   if (state.kind !== "ready") {
     return (
       <p className="card" role="status">
         {MESSAGES[state.kind]}
       </p>
+    );
+  }
+
+  if (selected !== null) {
+    return (
+      <StudentDetail
+        studentId={selected}
+        outline={outline}
+        questionText={questionText}
+        onBack={() => open(null)}
+      />
     );
   }
 
@@ -116,7 +141,15 @@ export default function InstructorDashboard({ outline, questionText = {} }: Prop
               {students.map((student) => (
                 <tr key={student.id}>
                   <th scope="row">
-                    {displayName(student)}
+                    <a
+                      href={`?student=${student.id}`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        open(student.id);
+                      }}
+                    >
+                      {displayName(student)}
+                    </a>
                     {student.email && student.email !== displayName(student) && (
                       <span className="sub">{student.email}</span>
                     )}

@@ -159,3 +159,98 @@ def test_students_with_the_same_name_are_both_listed(app_client, instructor, mak
 
 def test_tracking_off_has_no_instructor_route(client):
     assert client.get("/api/instructor/summary").status_code == 404
+
+
+def detail(client, who, student_id):
+    response = client.get(f"/api/instructor/students/{student_id}", headers=who)
+    assert response.status_code == 200
+    assert response.headers["cache-control"] == "no-store"
+    return response.json()
+
+
+def student_id(client, instructor, name):
+    return next(s["id"] for s in summary(client, instructor)["students"] if s["name"] == name)
+
+
+def test_one_student_in_detail(app_client, instructor, make_token):
+    ada = student(make_token, "u-1", "Ada", "ada@example.test")
+    grace = student(make_token, "u-2", "Grace")
+    lesson(app_client, ada, L1)
+    quiz(app_client, ada, L1, "q2", False, answer="first guess")
+    quiz(app_client, ada, L1, "q2", True, answer="second guess")
+    quiz(app_client, ada, L1, "q1", True, answer="right away")
+    quiz(app_client, ada, L2, "q1", False, answer="never right")
+    lesson(app_client, grace, L2)
+    quiz(app_client, grace, L1, "q1", False, answer="grace's answer")
+
+    data = detail(app_client, instructor, student_id(app_client, instructor, "Ada"))
+    assert data["student"]["userId"] == "u-1"
+    assert data["student"]["name"] == "Ada"
+    assert data["student"]["email"] == "ada@example.test"
+    assert data["student"]["firstSeenAt"] <= data["student"]["lastSeenAt"]
+    assert list(data["lessons"]) == [L1]
+    assert "grace" not in str(data).lower()
+
+    questions = {(q["lessonId"], q["quizId"]): q for q in data["questions"]}
+    assert list(questions) == [(L1, "q1"), (L1, "q2"), (L2, "q1")]
+    q2 = questions[(L1, "q2")]
+    assert [(a["answer"], a["correct"]) for a in q2["answers"]] == [
+        ("first guess", False),
+        ("second guess", True),
+    ]
+    assert q2["answers"][0]["at"] <= q2["answers"][1]["at"]
+    assert (q2["correctFirstTry"], q2["correctEventually"]) == (False, True)
+    assert (
+        questions[(L1, "q1")]["correctFirstTry"],
+        questions[(L1, "q1")]["correctEventually"],
+    ) == (
+        True,
+        True,
+    )
+    never = questions[(L2, "q1")]
+    assert (never["correctFirstTry"], never["correctEventually"]) == (False, False)
+
+
+def test_a_student_with_no_activity(app_client, instructor, make_token):
+    app_client.get("/api/progress", headers=student(make_token, "u-3", "Idle"))
+    data = detail(app_client, instructor, student_id(app_client, instructor, "Idle"))
+    assert data["lessons"] == {}
+    assert data["questions"] == []
+
+
+def test_only_instructors_get_the_detail(app_client, instructor, make_token):
+    ada = student(make_token, "u-1", "Ada")
+    grace = student(make_token, "u-2", "Grace")
+    quiz(app_client, grace, L1, "q1", True, answer="private answer")
+    lesson(app_client, ada, L1)
+    grace_id = student_id(app_client, instructor, "Grace")
+    ada_id = student_id(app_client, instructor, "Ada")
+    path = f"/api/instructor/students/{grace_id}"
+    assert app_client.get(path).status_code == 401
+    refused = app_client.get(path, headers=ada)
+    assert refused.status_code == 403
+    assert "private answer" not in refused.text
+    # Not even their own record through this route: it is for instructors.
+    own = app_client.get(f"/api/instructor/students/{ada_id}", headers=ada)
+    assert own.status_code == 403
+
+
+@pytest.mark.parametrize("bad", ["999999", "0", "-1", "abc", "1.5", "1%20OR%201=1"])
+def test_unknown_or_malformed_student(app_client, instructor, bad):
+    response = app_client.get(f"/api/instructor/students/{bad}", headers=instructor)
+    assert response.status_code in (404, 422)
+
+
+def test_an_instructors_own_record_is_not_a_student(app_client, instructor, make_token):
+    lesson(app_client, instructor, L1)  # the instructor now has a row
+    ada = student(make_token, "u-1", "Ada")
+    lesson(app_client, ada, L1)
+    ada_id = student_id(app_client, instructor, "Ada")
+    statuses = {
+        candidate: app_client.get(
+            f"/api/instructor/students/{candidate}", headers=instructor
+        ).status_code
+        for candidate in range(1, 4)
+    }
+    assert statuses[ada_id] == 200
+    assert sorted(statuses.values()) == [200, 404, 404]
