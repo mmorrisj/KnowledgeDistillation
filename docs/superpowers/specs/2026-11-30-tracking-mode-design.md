@@ -53,8 +53,9 @@ store in Postgres, instructor page). What was open is how to deliver it.
 
 - Tokens are verified with PyJWT.
 - The key comes from exactly one of `AUTH_PUBLIC_KEY_FILE` (a PEM file) or
-  `AUTH_JWKS_URL` (an `https` address). Keys fetched the AWS load balancer way
-  (one address per key ID) are not supported yet.
+  `AUTH_JWKS_URL` (an `https` address), or, added on 2026-12-01 at the owner's
+  request, `AUTH_ALB_ARN` for tokens from an AWS Application Load Balancer,
+  whose keys are fetched one address per key ID.
 - Allowed algorithms: RS256/384/512, PS256/384/512, ES256/384/512, EdDSA.
   Default `RS256`. Shared-secret algorithms and `none` are refused at start-up.
 - The issuer is always checked. The audience is checked unless the operator
