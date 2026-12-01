@@ -77,10 +77,22 @@ export function lessonRows(outline: Outline, students: StudentSummary[]): Lesson
   return groups;
 }
 
-export type QuestionRow = QuestionSummary & { lessonTitle: string; averageTries: number };
+export type QuestionRow = QuestionSummary & {
+  lessonTitle: string;
+  /** The question's wording, when the built site knows it. */
+  text: string | null;
+  averageTries: number;
+};
+
+/** Question wording by "<lessonId>#<quizId>", collected from the lesson files when the site is built. */
+export type QuestionText = Record<string, string>;
 
 /** Questions in course order, each with its lesson's title. Unlisted lessons come last. */
-export function questionRows(outline: Outline, questions: QuestionSummary[]): QuestionRow[] {
+export function questionRows(
+  outline: Outline,
+  questions: QuestionSummary[],
+  texts: QuestionText = {},
+): QuestionRow[] {
   const lessons = outline.flatMap((module) => module.lessons);
   const position = new Map(lessons.map((lesson, index) => [lesson.id, index]));
   const title = new Map(lessons.map((lesson) => [lesson.id, lesson.title]));
@@ -89,6 +101,7 @@ export function questionRows(outline: Outline, questions: QuestionSummary[]): Qu
     .map((question) => ({
       ...question,
       lessonTitle: title.get(question.lessonId) ?? question.lessonId,
+      text: texts[`${question.lessonId}#${question.quizId}`] ?? null,
       averageTries:
         question.students > 0 ? Math.round((question.attempts / question.students) * 10) / 10 : 0,
     }))

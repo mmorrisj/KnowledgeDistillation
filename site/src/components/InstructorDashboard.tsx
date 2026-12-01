@@ -9,6 +9,7 @@ import {
   questionRows,
   type ClassSummary,
   type Outline,
+  type QuestionText,
 } from "../lib/instructor";
 import { getSiteConfig } from "../lib/siteConfig";
 import "./components.css";
@@ -57,10 +58,12 @@ function Share({ part, whole }: { part: number; whole: number }) {
 
 interface Props {
   outline: Outline;
+  /** Wording of each question, so the table can show more than its ID. */
+  questionText?: QuestionText;
 }
 
 /** Completion per student and per lesson, and results per question. Instructors only. */
-export default function InstructorDashboard({ outline }: Props) {
+export default function InstructorDashboard({ outline, questionText = {} }: Props) {
   const [state, setState] = useState<State>({ kind: "loading" });
 
   useEffect(() => {
@@ -82,7 +85,7 @@ export default function InstructorDashboard({ outline }: Props) {
   const { students, questions } = state.summary;
   const lessonIds = outlineLessonIds(outline);
   const groups = lessonRows(outline, students);
-  const rows = questionRows(outline, questions);
+  const rows = questionRows(outline, questions, questionText);
 
   if (students.length === 0) {
     return (
@@ -191,8 +194,13 @@ export default function InstructorDashboard({ outline }: Props) {
                 {rows.map((row) => (
                   <tr key={`${row.lessonId}#${row.quizId}`}>
                     <th scope="row">{row.lessonTitle}</th>
-                    <td>
-                      <code>{row.quizId}</code>
+                    <td className="question-cell">
+                      {row.text ?? <code>{row.quizId}</code>}
+                      {row.text && (
+                        <span className="sub">
+                          ID <code>{row.quizId}</code>
+                        </span>
+                      )}
                     </td>
                     <td>{row.students}</td>
                     <td>

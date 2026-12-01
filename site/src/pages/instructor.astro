@@ -1,10 +1,12 @@
 ---
 import InstructorDashboard from "../components/InstructorDashboard";
 import BaseLayout from "../layouts/BaseLayout.astro";
+import { getCollection } from "astro:content";
 import { getNav } from "../lib/lessons";
+import { extractQuestions } from "../lib/questionText";
 import "../styles/lesson.css";
 
-// Only the course outline is built into this page. Everything about students comes
+// Only the course outline and question wording are built into this page. Everything about students comes
 // from the server, and only for instructors.
 const outline = (await getNav())
   .filter((module) => module.lessons.length > 0)
@@ -12,6 +14,14 @@ const outline = (await getNav())
     title: module.title,
     lessons: module.lessons.map(({ id, title }) => ({ id, title })),
   }));
+
+// The wording of each question, read from the lesson files, keyed the way answers are saved.
+const questionText: Record<string, string> = {};
+for (const entry of await getCollection("lessons")) {
+  for (const [quizId, text] of Object.entries(extractQuestions(entry.body ?? ""))) {
+    questionText[`${entry.id}#${quizId}`] = text;
+  }
+}
 ---
 
 <BaseLayout title="Instructor view">
@@ -19,5 +29,5 @@ const outline = (await getNav())
     <h1>Instructor view</h1>
     <p class="lede">Who has done what, and where the class is getting stuck.</p>
   </header>
-  <InstructorDashboard client:load outline={outline} />
+  <InstructorDashboard client:load outline={outline} questionText={questionText} />
 </BaseLayout>

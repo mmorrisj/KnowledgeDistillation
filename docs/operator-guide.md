@@ -160,8 +160,10 @@ opens the page is told it is for instructors and gets no data.
 Instructors can read lessons and try questions like anyone else. Their own
 progress is kept for them but left out of the class numbers.
 
-Questions are listed by the ID the lesson file gives them, such as `q1`, next
-to the lesson's title.
+Each question is shown with its wording, which is read from the lesson files
+when the site is built. For a sorting drill, each statement is its own row. A
+question that has since been removed or renamed in the lesson shows only its
+ID.
 
 ### Start-up checks
 

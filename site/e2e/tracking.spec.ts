@@ -110,6 +110,17 @@ test("an instructor sees the class; a student does not", async ({ page, browser 
   await expect(teacher.getByRole("row", { name: /Why distill/ }).first()).toContainText(/[12] of \d+ \(/);
   await expect(teacher.getByRole("row", { name: /e2e-q/ })).toContainText("0 of 1 (0%)");
 
+  // A real question shows its wording, read from the lesson file when the site was built.
+  await page.request.post("/api/progress/quizzes", {
+    data: { lesson_id: "01-foundations/01-why-distill", quiz_id: "when-to-distill", answer: "x", correct: true },
+    headers: write,
+  });
+  await teacher.reload();
+  await hydrated(teacher);
+  await expect(
+    teacher.getByRole("row", { name: /Which of these is the best candidate for distillation\?/ }),
+  ).toContainText("ID when-to-distill");
+
   for (const scheme of ["light", "dark"] as const) {
     await teacher.emulateMedia({ colorScheme: scheme });
     const results = await new AxeBuilder({ page: teacher }).analyze();

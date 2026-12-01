@@ -129,4 +129,21 @@ describe("InstructorDashboard", () => {
     render(<InstructorDashboard outline={outline} />);
     expect(await screen.findByText(MESSAGES.noAnswers)).toBeInTheDocument();
   });
+
+  it("shows a question's wording when the site knows it, and its ID otherwise", async () => {
+    serve(200, {
+      ...summary,
+      questions: [
+        ...summary.questions,
+        { lessonId: "m1/a", quizId: "q2", students: 1, correctFirstTry: 1, correctEventually: 1, attempts: 1 },
+      ],
+    });
+    render(<InstructorDashboard outline={outline} questionText={{ "m1/a#q1": "Which task suits distillation?" }} />);
+    const table = (await screen.findByText(/Results per question/)).closest("table")!;
+    const known = within(table).getByRole("row", { name: /Which task suits distillation\?/ });
+    expect(known).toHaveTextContent("ID q1");
+    const rows = within(table).getAllByRole("row");
+    expect(rows.at(-1)).toHaveTextContent("q2");
+    expect(rows.at(-1)).not.toHaveTextContent("ID q2");
+  });
 });

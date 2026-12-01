@@ -311,10 +311,15 @@ mark {
   font-size: var(--step--1);
   color: var(--muted);
   font-weight: 600;
-  white-space: nowrap;
+  vertical-align: bottom;
 }
 .data-table tbody th {
   font-weight: 600;
+  min-width: 9rem;
+}
+/* A question's wording needs room; the count columns beside it do not. */
+.data-table .question-cell {
+  min-width: 20rem;
 }
 .data-table .sub {
   display: block;

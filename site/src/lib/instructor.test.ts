@@ -113,6 +113,14 @@ describe("questionRows", () => {
     expect(rows[3].lessonTitle).toBe("old/z");
   });
 
+  it("attaches the wording when it is known", () => {
+    const rows = questionRows(outline, [question("m1/a", "q1"), question("m1/a", "q2")], {
+      "m1/a#q1": "Why distill?",
+      "m2/a#q2": "Same ID, another lesson",
+    });
+    expect(rows.map((row) => row.text)).toEqual(["Why distill?", null]);
+  });
+
   it("gives average tries to one decimal place, and zero for no students", () => {
     expect(questionRows(outline, [question("m1/a", "q1")])[0].averageTries).toBe(2.5);
     expect(questionRows(outline, [question("m1/a", "q1", { students: 3, attempts: 4 })])[0].averageTries).toBe(1.3);
