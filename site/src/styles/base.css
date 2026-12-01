@@ -330,3 +330,22 @@ mark {
 .data-table .share {
   color: var(--muted);
 }
+.instructor a {
+  color: var(--accent);
+  font-weight: 600;
+}
+.data-table .answers-cell {
+  min-width: 14rem;
+}
+.answers {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.answers li + li {
+  margin-top: var(--space-1);
+}
+.mark-right,
+.mark-wrong {
+  color: var(--muted);
+  font-size: var(--step--1);
+}

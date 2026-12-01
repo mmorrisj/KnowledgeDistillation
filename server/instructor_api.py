@@ -3,11 +3,11 @@
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Response
 from sqlalchemy.orm import Session, sessionmaker
 
 from server.auth import Identity
-from server.instructor import load_summary
+from server.instructor import load_student, load_summary
 
 
 def build_instructor_router(
@@ -26,5 +26,14 @@ def build_instructor_router(
         # Read-only, and the instructor is not added to the students table by looking.
         with sessions() as session:
             return load_summary(session)
+
+    @router.get("/students/{student_id}")
+    def one_student(response: Response, student_id: Annotated[int, Path(ge=1, le=2**62)]) -> dict:
+        response.headers["Cache-Control"] = "no-store"
+        with sessions() as session:
+            found = load_student(session, student_id)
+        if found is None:
+            raise HTTPException(status_code=404, detail="No such student.")
+        return found
 
     return router

@@ -6,6 +6,10 @@ import {
   OTHER,
   percent,
   questionRows,
+  selectedStudent,
+  studentLessonRows,
+  studentQuestionRows,
+  isStudentDetail,
   type Outline,
   type QuestionSummary,
   type StudentSummary,
@@ -133,6 +137,62 @@ describe("isClassSummary", () => {
     expect(isClassSummary({ students: [], questions: [] })).toBe(true);
     for (const bad of [null, [], {}, { students: [] }, { students: {}, questions: [] }, "x"]) {
       expect(isClassSummary(bad)).toBe(false);
+    }
+  });
+});
+
+describe("studentLessonRows", () => {
+  it("lists every lesson in course order with the completion time or null", () => {
+    const groups = studentLessonRows(outline, { "m1/b": "2026-11-02T00:00:00+00:00", "old/x": "2026-10-01T00:00:00+00:00" });
+    expect(groups).toEqual([
+      {
+        title: "Foundations",
+        lessons: [
+          { id: "m1/a", title: "Why", completedAt: null },
+          { id: "m1/b", title: "How", completedAt: "2026-11-02T00:00:00+00:00" },
+        ],
+      },
+      { title: "Baselines", lessons: [{ id: "m2/a", title: "Measure", completedAt: null }] },
+      { title: OTHER, lessons: [{ id: "old/x", title: "old/x", completedAt: "2026-10-01T00:00:00+00:00" }] },
+    ]);
+  });
+});
+
+describe("studentQuestionRows", () => {
+  it("orders by course order and attaches titles and wording", () => {
+    const base = { correctFirstTry: false, correctEventually: true, answers: [] };
+    const rows = studentQuestionRows(
+      outline,
+      [
+        { ...base, lessonId: "m2/a", quizId: "q1" },
+        { ...base, lessonId: "gone/x", quizId: "q1" },
+        { ...base, lessonId: "m1/a", quizId: "q1" },
+      ],
+      { "m1/a#q1": "Why distill?" },
+    );
+    expect(rows.map((row) => [row.lessonTitle, row.text])).toEqual([
+      ["Why", "Why distill?"],
+      ["Measure", null],
+      ["gone/x", null],
+    ]);
+  });
+});
+
+describe("selectedStudent", () => {
+  it("reads a whole-number ID from the address and nothing else", () => {
+    expect(selectedStudent("?student=12")).toBe(12);
+    expect(selectedStudent("?x=1&student=7")).toBe(7);
+    for (const bad of ["", "?student=", "?student=abc", "?student=-1", "?student=0", "?student=1.5", "?student=1e3", "?other=3"]) {
+      expect(selectedStudent(bad)).toBeNull();
+    }
+  });
+});
+
+describe("isStudentDetail", () => {
+  it("accepts the server's shape and nothing else", () => {
+    expect(isStudentDetail({ student: {}, lessons: {}, questions: [] })).toBe(true);
+    for (const bad of [null, {}, { student: {}, lessons: {} }, { student: [], lessons: {}, questions: [] }]) {
+      expect(isStudentDetail(bad)).toBe(false);
     }
   });
 });

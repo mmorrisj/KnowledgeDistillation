@@ -121,6 +121,33 @@ test("an instructor sees the class; a student does not", async ({ page, browser 
     teacher.getByRole("row", { name: /Which of these is the best candidate for distillation\?/ }),
   ).toContainText("ID when-to-distill");
 
+  // Opening the student shows their lessons and the answers they gave.
+  await teacher.getByRole("link", { name: "Test Student" }).click();
+  await expect(teacher.getByRole("heading", { level: 2, name: "Test Student" })).toBeVisible();
+  await expect(teacher).toHaveURL(/\?student=\d+$/);
+  const answered = teacher.getByRole("row", { name: /Which of these is the best candidate for distillation\?/ });
+  await expect(answered).toContainText("Right first time");
+  await expect(answered.getByRole("listitem")).toHaveText(["x (right)"]);
+  await expect(teacher.getByRole("row", { name: /e2e-q/ })).toContainText("Not right yet");
+
+  // The student cannot read that record, even with its address.
+  const studentAddress = new URL(teacher.url()).search;
+  const record = `/api/instructor/students/${studentAddress.split("=")[1]}`;
+  expect((await page.request.get(record)).status()).toBe(403);
+  await page.goto(`/instructor/${studentAddress}`);
+  await hydrated(page);
+  await expect(page.getByText("This page is for instructors.")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+
+  for (const scheme of ["light", "dark"] as const) {
+    await teacher.emulateMedia({ colorScheme: scheme });
+    const results = await new AxeBuilder({ page: teacher }).analyze();
+    expect(results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+  }
+
+  // Back to the class, with the browser's own button.
+  await teacher.goBack();
+  await expect(teacher.getByRole("row", { name: /Test Student/ })).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
     await teacher.emulateMedia({ colorScheme: scheme });
     const results = await new AxeBuilder({ page: teacher }).analyze();

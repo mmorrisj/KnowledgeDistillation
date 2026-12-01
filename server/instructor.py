@@ -79,3 +79,53 @@ def load_summary(session: Session) -> dict:
             for (lesson_id, quiz_id), counts in sorted(questions.items())
         ],
     }
+
+
+def load_student(session: Session, student_id: int) -> dict | None:
+    """One student's completed lessons and every answer they gave. None if there is no such student.
+
+    An instructor's own record is not a student's, so asking for it also gives None.
+    """
+    student = session.get(Student, student_id)
+    if student is None or student.is_instructor:
+        return None
+
+    lessons = session.execute(
+        sa.select(LessonProgress.lesson_id, LessonProgress.completed_at)
+        .where(LessonProgress.student_id == student_id)
+        .order_by(LessonProgress.lesson_id)
+    )
+    questions: dict[tuple[str, str], list[dict]] = {}
+    for attempt in session.scalars(
+        sa.select(QuizAttempt)
+        .where(QuizAttempt.student_id == student_id)
+        .order_by(QuizAttempt.lesson_id, QuizAttempt.quiz_id, QuizAttempt.id)
+    ):
+        questions.setdefault((attempt.lesson_id, attempt.quiz_id), []).append(
+            {
+                "answer": attempt.answer,
+                "correct": attempt.correct,
+                "at": attempt.created_at.isoformat(),
+            }
+        )
+    return {
+        "student": {
+            "id": student.id,
+            "userId": student.external_id,
+            "name": student.name,
+            "email": student.email,
+            "firstSeenAt": student.first_seen_at.isoformat(),
+            "lastSeenAt": student.last_seen_at.isoformat(),
+        },
+        "lessons": {lesson_id: completed_at.isoformat() for lesson_id, completed_at in lessons},
+        "questions": [
+            {
+                "lessonId": lesson_id,
+                "quizId": quiz_id,
+                "correctFirstTry": answers[0]["correct"],
+                "correctEventually": any(answer["correct"] for answer in answers),
+                "answers": answers,
+            }
+            for (lesson_id, quiz_id), answers in questions.items()
+        ],
+    }

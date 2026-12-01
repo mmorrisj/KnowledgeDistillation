@@ -153,6 +153,11 @@ Instructors open `/instructor/`. It shows:
 - each question, how many students answered it, how many were right the first
   time and in the end, and the average number of tries.
 
+Selecting a student's name opens that student: every lesson with the date they
+completed it, and every answer they gave to each question, in order, marked
+right or wrong. The address changes to `/instructor/?student=<number>`, so it
+can be bookmarked, and the browser's Back button returns to the class.
+
 Who counts as an instructor comes from the token: set `INSTRUCTOR_CLAIM` and
 `INSTRUCTOR_CLAIM_VALUE`, or list user IDs in `INSTRUCTOR_IDS`. Anyone else who
 opens the page is told it is for instructors and gets no data.
