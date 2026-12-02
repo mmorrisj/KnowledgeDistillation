@@ -121,6 +121,18 @@ test("an instructor sees the class; a student does not", async ({ page, browser 
     teacher.getByRole("row", { name: /Which of these is the best candidate for distillation\?/ }),
   ).toContainText("ID when-to-distill");
 
+  // The instructor can download the class as CSV files; the student cannot.
+  const [download] = await Promise.all([
+    teacher.waitForEvent("download"),
+    teacher.getByRole("link", { name: "Answers (CSV)" }).click(),
+  ]);
+  expect(download.suggestedFilename()).toMatch(/^kd-course-answers-\d{4}-\d{2}-\d{2}\.csv$/);
+  const csv = readFileSync(await download.path(), "utf8");
+  expect(csv.split("\r\n")[0]).toContain("student_id,user_id,name,lesson_id,question_id,attempt,answer,right,answered_at");
+  expect(csv).toContain("Test Student,01-foundations/01-why-distill,when-to-distill,1,x,yes");
+  expect(csv).not.toContain("Test Instructor");
+  expect((await page.request.get("/api/instructor/export/answers.csv")).status()).toBe(403);
+
   // Opening the student shows their lessons and the answers they gave.
   await teacher.getByRole("link", { name: "Test Student" }).click();
   await expect(teacher.getByRole("heading", { level: 2, name: "Test Student" })).toBeVisible();
