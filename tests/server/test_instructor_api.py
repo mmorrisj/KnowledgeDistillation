@@ -254,3 +254,113 @@ def test_an_instructors_own_record_is_not_a_student(app_client, instructor, make
     }
     assert statuses[ada_id] == 200
     assert sorted(statuses.values()) == [200, 404, 404]
+
+
+def export(client, who, name):
+    response = client.get(f"/api/instructor/export/{name}.csv", headers=who)
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "text/csv; charset=utf-8"
+    assert response.headers["cache-control"] == "no-store"
+    assert f'filename="kd-course-{name}-' in response.headers["content-disposition"]
+    assert response.headers["content-disposition"].startswith("attachment")
+    assert response.content.startswith(b"\xef\xbb\xbf")  # so spreadsheets read accents correctly
+    import csv
+    import io
+
+    return list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+
+
+def test_exports(app_client, instructor, make_token):
+    ada = student(make_token, "u-1", "Ada", "ada@example.test")
+    zoe = student(make_token, "u-2", 'Zoë, "Z"')
+    lesson(app_client, ada, L1)
+    lesson(app_client, ada, L2)
+    quiz(app_client, ada, L1, "q1", False, answer="first, with a comma")
+    quiz(app_client, ada, L1, "q1", True, answer='second "quoted"\nand two lines')
+    quiz(app_client, zoe, L1, "q1", True, answer="right")
+    lesson(app_client, instructor, L1)  # instructors are never exported
+    quiz(app_client, instructor, L1, "q1", True, answer="teacher's answer")
+
+    students = export(app_client, instructor, "students")
+    assert students[0] == [
+        "student_id",
+        "user_id",
+        "name",
+        "email",
+        "lessons_completed",
+        "questions_answered",
+        "questions_right",
+        "first_seen",
+        "last_active",
+    ]
+    assert [row[1:7] for row in students[1:]] == [
+        ["u-1", "Ada", "ada@example.test", "2", "1", "1"],
+        ["u-2", 'Zoë, "Z"', "", "0", "1", "1"],
+    ]
+
+    lessons = export(app_client, instructor, "lessons")
+    assert lessons[0] == ["student_id", "user_id", "name", "lesson_id", "completed_at"]
+    assert [row[1:4] for row in lessons[1:]] == [["u-1", "Ada", L1], ["u-1", "Ada", L2]]
+
+    answers = export(app_client, instructor, "answers")
+    assert answers[0] == [
+        "student_id",
+        "user_id",
+        "name",
+        "lesson_id",
+        "question_id",
+        "attempt",
+        "answer",
+        "right",
+        "answered_at",
+    ]
+    assert [row[1:8] for row in answers[1:]] == [
+        ["u-1", "Ada", L1, "q1", "1", "first, with a comma", "no"],
+        ["u-1", "Ada", L1, "q1", "2", 'second "quoted"\nand two lines', "yes"],
+        ["u-2", 'Zoë, "Z"', L1, "q1", "1", "right", "yes"],
+    ]
+    for table in (students, lessons, answers):
+        assert "teacher" not in str(table).lower()
+        assert len({len(row) for row in table}) == 1  # every row has every column
+
+
+def test_export_of_an_empty_class_is_just_the_heading_row(app_client, instructor):
+    for name in ["students", "lessons", "answers"]:
+        assert len(export(app_client, instructor, name)) == 1
+
+
+@pytest.mark.parametrize("start", ["=", "+", "-", "@", "\t", "\r", " =", "\n="])
+def test_text_a_spreadsheet_would_run_as_a_formula_is_defused(
+    app_client, instructor, make_token, start
+):
+    formula = f'{start}HYPERLINK("https://evil.test","click")'
+    mallory = student(make_token, "u-1", f"{start}cmd|' /C calc'!A0", f"{start}x@example.test")
+    quiz(app_client, mallory, L1, "q1", False, answer=formula)
+    students = export(app_client, instructor, "students")
+    answers = export(app_client, instructor, "answers")
+    # Names are trimmed when the token is read, so a leading tab may already be gone.
+    # Either way, no cell may start with something a spreadsheet would run.
+    for cell in [students[1][2], students[1][3], answers[1][2], answers[1][6]]:
+        assert not cell.lstrip(" ").startswith(("=", "+", "-", "@", "\t", "\r", "\n"))
+    assert answers[1][6] == "'" + formula  # nothing lost, only made inert
+
+
+def test_ordinary_text_is_left_alone(app_client, instructor, make_token):
+    ada = student(make_token, "u-1", "Ada-Marie O'Neil", "a-b@example.test")
+    quiz(app_client, ada, L1, "q1", True, answer="2 + 2 = 4, not -1")
+    answers = export(app_client, instructor, "answers")
+    assert answers[1][2] == "Ada-Marie O'Neil"
+    assert answers[1][6] == "2 + 2 = 4, not -1"
+
+
+def test_only_instructors_can_export(app_client, instructor, make_token):
+    ada = student(make_token, "u-1", "Ada", "ada@example.test")
+    quiz(app_client, ada, L1, "q1", True, answer="private answer")
+    for name in ["students", "lessons", "answers"]:
+        path = f"/api/instructor/export/{name}.csv"
+        assert app_client.get(path).status_code == 401
+        refused = app_client.get(path, headers=ada)
+        assert refused.status_code == 403
+        assert "private answer" not in refused.text and "ada@example.test" not in refused.text
+    assert app_client.get("/api/instructor/export/other.csv", headers=instructor).status_code == 404
+    assert app_client.get("/api/instructor/export/students", headers=instructor).status_code == 404

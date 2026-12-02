@@ -146,4 +146,24 @@ describe("InstructorDashboard", () => {
     expect(rows.at(-1)).toHaveTextContent("q2");
     expect(rows.at(-1)).not.toHaveTextContent("ID q2");
   });
+
+  it("offers the three downloads to an instructor, and none before the class has loaded", async () => {
+    serve(200, summary);
+    render(<InstructorDashboard outline={outline} />);
+    expect(screen.queryByRole("link", { name: /CSV/ })).toBeNull();
+    await screen.findByText(/2 students have opened/);
+    const links = screen.getAllByRole("link", { name: /CSV/ });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/api/instructor/export/students.csv",
+      "/api/instructor/export/lessons.csv",
+      "/api/instructor/export/answers.csv",
+    ]);
+  });
+
+  it("offers no downloads to someone who is not an instructor", async () => {
+    serve(403, { detail: "no" });
+    render(<InstructorDashboard outline={outline} />);
+    await screen.findByText(MESSAGES.notInstructor);
+    expect(screen.queryByRole("link", { name: /CSV/ })).toBeNull();
+  });
 });

@@ -26,6 +26,13 @@ export const MESSAGES = {
   noAnswers: "No student has answered a question yet.",
 } as const;
 
+/** The files an instructor can download. The server builds them. */
+export const EXPORTS = [
+  { name: "students", label: "Students", about: "One row per student, with totals." },
+  { name: "lessons", label: "Lessons completed", about: "One row per lesson a student completed." },
+  { name: "answers", label: "Answers", about: "One row per answer a student gave, in order." },
+] as const;
+
 type State =
   | { kind: Exclude<keyof typeof MESSAGES, "empty" | "noAnswers"> }
   | { kind: "ready"; summary: ClassSummary };
@@ -122,6 +129,23 @@ export default function InstructorDashboard({ outline, questionText = {} }: Prop
 
   return (
     <div className="instructor">
+      <section aria-labelledby="downloads-title" className="downloads">
+        <h2 id="downloads-title">Download</h2>
+        <p className="feedback">
+          The same information as files you can open in a spreadsheet. They hold students' names
+          and emails, so keep them as carefully as you would a class list.
+        </p>
+        <ul>
+          {EXPORTS.map(({ name, label, about }) => (
+            <li key={name}>
+              {/* No download attribute: the server names the file, with the date. */}
+              <a href={`/api/instructor/export/${name}.csv`}>{label} (CSV)</a>
+              <span className="sub">{about}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="students-title">
         <h2 id="students-title">Students</h2>
         <div className="table-wrap">

@@ -158,6 +158,21 @@ completed it, and every answer they gave to each question, in order, marked
 right or wrong. The address changes to `/instructor/?student=<number>`, so it
 can be bookmarked, and the browser's Back button returns to the class.
 
+The page also offers three CSV files to download, for use in a spreadsheet:
+
+| File | One row per | Columns |
+|---|---|---|
+| Students | student | ID, user ID, name, email, lessons completed, questions answered, questions right, first seen, last active |
+| Lessons completed | lesson a student completed | student, lesson ID, when |
+| Answers | answer a student gave | student, lesson ID, question ID, attempt number, answer, right or not, when |
+
+Lessons and questions appear by ID, as in the lesson files, and times are in
+UTC. Instructors are left out, as on the page. The files hold students' names
+and emails, so store and share them as carefully as a class list.
+
+Text that a spreadsheet would treat as a formula (starting with `=`, `+`, `-`
+or `@`) is written with a leading apostrophe, so it is shown, not run.
+
 Who counts as an instructor comes from the token: set `INSTRUCTOR_CLAIM` and
 `INSTRUCTOR_CLAIM_VALUE`, or list user IDs in `INSTRUCTOR_IDS`. Anyone else who
 opens the page is told it is for instructors and gets no data.

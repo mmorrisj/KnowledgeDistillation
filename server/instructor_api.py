@@ -1,6 +1,7 @@
 """Instructor routes. Mounted only when tracking is on."""
 
 from collections.abc import Callable
+from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Response
@@ -8,6 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from server.auth import Identity
 from server.instructor import load_student, load_summary
+from server.instructor_export import EXPORTS
 
 
 def build_instructor_router(
@@ -35,5 +37,24 @@ def build_instructor_router(
         if found is None:
             raise HTTPException(status_code=404, detail="No such student.")
         return found
+
+    @router.get("/export/{name}.csv")
+    def export(name: str) -> Response:
+        """A CSV file of the class: `students`, `lessons` or `answers`."""
+        make = EXPORTS.get(name)
+        if make is None:
+            raise HTTPException(status_code=404, detail="No such export.")
+        with sessions() as session:
+            text = make(session)
+        filename = f"kd-course-{name}-{date.today().isoformat()}.csv"
+        return Response(
+            # The byte-order mark makes spreadsheet programs read accented names correctly.
+            content="\ufeff" + text,
+            media_type="text/csv; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "no-store",
+            },
+        )
 
     return router
