@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { pagePath } from "../lib/paths";
 import { getJupyterUrl, labHref } from "../lib/settings";
 import "./components.css";
 
@@ -45,7 +46,7 @@ export default function LabCard({ title, path, minutes }: Props) {
               Open in Jupyter
             </a>
           ) : (
-            <a href="/settings/">Set your Jupyter address to open labs in one click</a>
+            <a href={pagePath("/settings/")}>Set your Jupyter address to open labs in one click</a>
           )}
         </div>
       )}

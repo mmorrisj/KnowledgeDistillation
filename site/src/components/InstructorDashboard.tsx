@@ -12,6 +12,7 @@ import {
   type Outline,
   type QuestionText,
 } from "../lib/instructor";
+import { pagePath } from "../lib/paths";
 import { getSiteConfig } from "../lib/siteConfig";
 import StudentDetail from "./StudentDetail";
 import "./components.css";
@@ -90,7 +91,7 @@ export default function InstructorDashboard({ outline, questionText = {} }: Prop
   }, []);
 
   function open(studentId: number | null) {
-    window.history.pushState(null, "", studentId === null ? "/instructor/" : `?student=${studentId}`);
+    window.history.pushState(null, "", studentId === null ? pagePath("/instructor/") : `?student=${studentId}`);
     setSelected(studentId);
     window.scrollTo(0, 0);
   }

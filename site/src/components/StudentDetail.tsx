@@ -9,6 +9,7 @@ import {
   type QuestionText,
   type StudentDetail as Detail,
 } from "../lib/instructor";
+import { pagePath } from "../lib/paths";
 
 export const DETAIL_MESSAGES = {
   loading: "Loading this student.",
@@ -61,7 +62,7 @@ export default function StudentDetail({ studentId, outline, questionText = {}, o
   const back = (
     <p>
       <a
-        href="/instructor/"
+        href={pagePath("/instructor/")}
         onClick={(event) => {
           event.preventDefault();
           onBack();

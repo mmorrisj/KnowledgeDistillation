@@ -224,6 +224,30 @@ To publish new lessons: pull, run `make build`, then restart the service.
 The serving machine does not need Node. Build on any machine with Node, copy
 `site/dist` to the server, and point `SITE_DIST` at it.
 
+## Public preview on GitHub Pages
+
+The repository can publish the lessons to GitHub Pages, as a preview anyone
+with the address can read. It is the site with tracking off: lessons,
+interactive parts, and progress saved in the reader's browser. There is no
+server behind it, so there is no instructor view and nothing is recorded.
+
+To turn it on, open the repository on GitHub and go to Settings, then Pages,
+and set the source to "GitHub Actions". After that, every change merged to
+`main` is published by the "Pages preview" workflow. You can also run that
+workflow by hand from the Actions tab. To turn the preview off, disable the
+workflow or unpublish the site on the same Pages settings page.
+
+Pages serves the site from a sub-path, `https://<owner>.github.io/<repository>/`.
+Two build settings handle that, and you can use them for any other static host:
+
+| Variable | Meaning |
+|---|---|
+| `SITE_BASE` | The sub-path the site is served from, such as `/KnowledgeDistillation`. Leave unset to serve from the root of a domain. |
+| `PUBLIC_STATIC_PREVIEW` | Set to `true` for a build with no server. The site then never asks for the API. |
+
+Both are read when the site is built, not when it is served. The Python server
+serves the site from the root of a domain, so leave both unset for it.
+
 ## Labs
 
 Lab setup is described in `labs/README.md`. In short: on the GPU machine run
@@ -242,6 +266,9 @@ with an SSH port forward), and lab buttons then open the notebook directly.
 - `site/src/content/lessons/00-sample/01-components.mdx` shows every building
   block. Use `client:load` on interactive components.
 - `make dev` gives a live-reloading preview while you write.
+- Link to the site's own pages with `pagePath()` from `site/src/lib/paths.ts`, so
+  links also work when the site is served from a sub-path. A check in CI fails
+  if a link points at the root of the domain.
 
 ## Checks
 
