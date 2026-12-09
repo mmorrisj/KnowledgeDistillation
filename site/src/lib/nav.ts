@@ -1,3 +1,5 @@
+import { pagePath } from "./paths";
+
 export type ModuleInfo = {
   slug: string;
   title: string;
@@ -18,7 +20,7 @@ export function buildNav(lessons: LessonInfo[], modules: ModuleInfo[]): NavModul
     lessons: lessons
       .filter((lesson) => lesson.id.split("/")[0] === module.slug)
       .sort((a, b) => a.order - b.order)
-      .map(({ id, title }) => ({ id, title, href: `/modules/${id}/` })),
+      .map(({ id, title }) => ({ id, title, href: pagePath(`/modules/${id}/`) })),
   }));
 }
 

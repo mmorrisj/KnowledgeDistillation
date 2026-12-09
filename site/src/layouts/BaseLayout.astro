@@ -1,5 +1,6 @@
 ---
 import TrackingNotice from "../components/TrackingNotice";
+import { pagePath } from "../lib/paths";
 import "../styles/base.css";
 
 interface Props {
@@ -27,9 +28,9 @@ const hasSidebar = Astro.slots.has("sidebar");
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="/">Distilling <span>Frontier Models</span></a>
+        <a class="brand" href={pagePath("/")}>Distilling <span>Frontier Models</span></a>
         <nav class="topbar-actions" aria-label="Site">
-          <a href="/settings/">Settings</a>
+          <a href={pagePath("/settings/")}>Settings</a>
           <button type="button" class="btn theme-toggle" id="theme-toggle">Dark theme</button>
         </nav>
       </div>

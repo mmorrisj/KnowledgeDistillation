@@ -80,6 +80,8 @@ jobs:
       - run: npm test
       - run: npm run check
       - run: npm run build
+      - name: The site also builds for a sub-path (the GitHub Pages preview)
+        run: ./scripts/check-subpath.sh
 
   e2e:
     runs-on: ubuntu-latest

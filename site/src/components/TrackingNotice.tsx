@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getProgressStore, getServerStore } from "../lib/progress";
+import { pagePath } from "../lib/paths";
 import { getSiteConfig } from "../lib/siteConfig";
 
 export const NOTICE = "Your progress and quiz answers on this site are visible to your instructor.";
@@ -41,7 +42,7 @@ export default function TrackingNotice() {
       <p>{NOTICE}</p>
       {instructor && (
         <p>
-          <a href="/instructor/">Instructor view</a>
+          <a href={pagePath("/instructor/")}>Instructor view</a>
         </p>
       )}
       <p role="status" className="tracking-unsaved">

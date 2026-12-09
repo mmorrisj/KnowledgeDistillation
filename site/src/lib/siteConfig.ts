@@ -1,3 +1,5 @@
+import { STATIC_PREVIEW } from "./paths";
+
 export type SiteConfig = { trackingEnabled: boolean };
 
 /** The last answer the server gave, so one failed request does not change how a page behaves. */
@@ -23,7 +25,12 @@ function remember(value: boolean): void {
  * Ask the server whether instructor tracking is on.
  * If the request fails, use the last answer it gave; with no earlier answer, tracking is off.
  */
-export async function loadSiteConfig(fetchFn: typeof fetch = fetch): Promise<SiteConfig> {
+export async function loadSiteConfig(
+  fetchFn: typeof fetch = fetch,
+  staticPreview: boolean = STATIC_PREVIEW,
+): Promise<SiteConfig> {
+  // A build with no server behind it has nothing to ask.
+  if (staticPreview) return { trackingEnabled: false };
   try {
     const response = await fetchFn("/api/config", { headers: { Accept: "application/json" } });
     if (!response.ok) throw new Error(`status ${response.status}`);
