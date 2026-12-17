@@ -1,0 +1,127 @@
+"""Exercise notebooks: they run to the end unanswered, and pass with the worked answers."""
+
+from __future__ import annotations
+
+import contextlib
+import importlib.util
+import inspect
+import io
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("torch")
+nbformat = pytest.importorskip("nbformat")
+
+from kd_course.exercises import NOT_WRITTEN  # noqa: E402
+
+LABS = Path(__file__).resolve().parents[2] / "labs"
+# Each exercise notebook, with the file that holds its worked answers.
+EXERCISES = {
+    LABS / "03_white_box" / "00_exercises.ipynb": LABS / "solutions" / "white_box_exercises.py",
+}
+
+
+def run(notebook, replace: dict[str, str] | None = None) -> str:
+    """Run the code cells in order and return everything they printed."""
+    namespace: dict = {"__name__": "__main__"}
+    printed = io.StringIO()
+    with contextlib.redirect_stdout(printed):
+        for cell in notebook.cells:
+            if cell.cell_type != "code":
+                continue
+            source = (replace or {}).get(exercise_name(cell), cell.source)
+            exec(compile(source, "exercise cell", "exec"), namespace)  # noqa: S102
+    return printed.getvalue()
+
+
+def exercise_name(cell) -> str | None:
+    for tag in cell.metadata.get("tags", []):
+        if tag.startswith("exercise:"):
+            return tag.removeprefix("exercise:")
+    return None
+
+
+def load_answers(path: Path):
+    spec = importlib.util.spec_from_file_location(path.stem, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture(params=list(EXERCISES), ids=lambda p: p.parent.name)
+def exercise(request):
+    path = request.param
+    notebook = nbformat.read(path, as_version=4)
+    names = [name for cell in notebook.cells if (name := exercise_name(cell))]
+    return notebook, names, load_answers(EXERCISES[path])
+
+
+def test_every_exercise_notebook_is_listed():
+    assert set(LABS.rglob("*exercises*.ipynb")) == set(EXERCISES)
+    for answers in EXERCISES.values():
+        assert answers.is_file()
+
+
+def test_exercise_cells_are_blank_and_named_after_their_function(exercise):
+    notebook, names, _ = exercise
+    assert len(names) >= 3 and len(set(names)) == len(names)
+    for cell in notebook.cells:
+        name = exercise_name(cell)
+        if name:
+            assert f"def {name}(" in cell.source
+            assert "raise NotImplementedError" in cell.source
+            assert cell.source.count("\n") <= 4  # a stub, not an answer
+
+
+def test_unanswered_notebook_runs_to_the_end_and_says_what_is_missing(exercise):
+    notebook, names, _ = exercise
+    printed = run(notebook)
+    assert printed.count(NOT_WRITTEN) == len(names)
+    assert "Correct." not in printed
+    assert "Finish exercise" in printed  # the follow-on cells wait for the answers
+
+
+def test_worked_answers_pass_every_check(exercise):
+    notebook, names, answers = exercise
+    assert all(hasattr(answers, name) for name in names), "an exercise has no worked answer"
+    printed = run(notebook, {name: inspect.getsource(getattr(answers, name)) for name in names})
+    assert printed.count("Correct.") == len(names)
+    assert "Not yet." not in printed and NOT_WRITTEN not in printed
+    assert "Finish exercise" not in printed
+
+
+def test_answers_file_has_the_same_signatures_as_the_notebook(exercise):
+    notebook, names, answers = exercise
+    for cell in notebook.cells:
+        name = exercise_name(cell)
+        if name:
+            namespace: dict = {}
+            exec(cell.source, namespace)  # noqa: S102
+            assert inspect.signature(namespace[name]) == inspect.signature(getattr(answers, name))
+
+
+def test_white_box_demonstrations_show_what_the_text_claims():
+    path = LABS / "03_white_box" / "00_exercises.ipynb"
+    answers = load_answers(EXERCISES[path])
+    names = ["soften", "kl_divergence", "kd_loss"]
+    printed = run(
+        nbformat.read(path, as_version=4),
+        {name: inspect.getsource(getattr(answers, name)) for name in names},
+    )
+    lines = printed.splitlines()
+
+    # Temperature table: second place passes a quarter only at T = 8, so the question has an answer.
+    start = lines.index("temperature   class 0   class 1   class 2   class 3")
+    second_place = {
+        float(row.split()[0]): float(row.split()[2]) for row in lines[start + 1 : start + 5]
+    }
+    assert second_place[4.0] < 0.25 < second_place[8.0]
+
+    # Gradient table: without T^2 the pull fades a lot; with it, it stays in the same range.
+    start = lines.index("temperature   pull without T^2   pull with T^2")
+    rows = [[float(x) for x in row.split()] for row in lines[start + 1 : start + 5]]
+    without = {t: a for t, a, _ in rows}
+    with_factor = {t: b for t, _, b in rows}
+    assert without[1.0] / without[8.0] > 10
+    assert max(with_factor.values()) / min(with_factor.values()) < 4
