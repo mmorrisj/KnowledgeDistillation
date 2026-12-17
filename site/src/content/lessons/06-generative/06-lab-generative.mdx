@@ -17,6 +17,16 @@ import ReviewCard from "../../../components/ReviewCard.tsx";
 
 This lab distills the 7B teacher's title writing into the 0.5B student, two ways. It does not need results from earlier labs.
 
+## First, write it yourself
+
+Before the lab, open the exercise notebook:
+
+`labs/06_generative/00_exercises.ipynb`
+
+It takes about 25 minutes and needs no GPU. You keep a teacher's top-k tokens, average a loss over real tokens only, and score a title by word overlap. Each has a check that tells you at once whether it is right, and if not, what looks wrong.
+
+The lab does not depend on your answers, so you can do the two in either order.
+
 ## What the lab does
 
 1. **The teacher writes titles** for 2,000 pool messages, and for 300 test messages it will not train on.

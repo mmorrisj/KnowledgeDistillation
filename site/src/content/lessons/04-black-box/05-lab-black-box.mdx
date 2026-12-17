@@ -17,6 +17,16 @@ import ReviewCard from "../../../components/ReviewCard.tsx";
 
 In this lab the teacher is used only through its text replies, exactly as an API teacher would be. It needs the results from the Module 2 lab.
 
+## First, write it yourself
+
+Before the lab, open the exercise notebook:
+
+`labs/04_black_box/00_exercises.ipynb`
+
+It takes about 20 minutes and needs no GPU. You write the three filters that turn a teacher's text into training data: dropping unreadable answers, removing repeats and test-set copies, and the round-trip check. Each has a check that tells you at once whether it is right, and if not, what looks wrong.
+
+The lab does not depend on your answers, so you can do the two in either order.
+
 ## What the lab does
 
 1. **Tries two prompts on the validation set**: the plain prompt, and one with an example message for each type.
