@@ -64,6 +64,20 @@ class QuizAttempt(Base):
     created_at: Mapped[datetime] = _now()
 
 
+class ExerciseResult(Base):
+    """One exercise a student has reported, from a completion code they pasted in."""
+
+    __tablename__ = "exercise_results"
+
+    student_id: Mapped[int] = mapped_column(
+        sa.BigInteger, sa.ForeignKey("students.id", ondelete="CASCADE"), primary_key=True
+    )
+    module: Mapped[str] = mapped_column(sa.Text, primary_key=True)
+    exercise: Mapped[str] = mapped_column(sa.Text, primary_key=True)
+    passed: Mapped[bool] = mapped_column(sa.Boolean)
+    reported_at: Mapped[datetime] = _now()
+
+
 def make_engine(url: str) -> Engine:
     # pool_pre_ping replaces connections the database closed while the server sat idle.
     return sa.create_engine(url, pool_pre_ping=True, connect_args={"connect_timeout": 5})

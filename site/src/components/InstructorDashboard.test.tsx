@@ -147,7 +147,7 @@ describe("InstructorDashboard", () => {
     expect(rows.at(-1)).not.toHaveTextContent("ID q2");
   });
 
-  it("offers the three downloads to an instructor, and none before the class has loaded", async () => {
+  it("offers the four downloads to an instructor, and none before the class has loaded", async () => {
     serve(200, summary);
     render(<InstructorDashboard outline={outline} />);
     expect(screen.queryByRole("link", { name: /CSV/ })).toBeNull();
@@ -157,6 +157,7 @@ describe("InstructorDashboard", () => {
       "/api/instructor/export/students.csv",
       "/api/instructor/export/lessons.csv",
       "/api/instructor/export/answers.csv",
+      "/api/instructor/export/exercises.csv",
     ]);
   });
 
@@ -165,5 +166,43 @@ describe("InstructorDashboard", () => {
     render(<InstructorDashboard outline={outline} />);
     await screen.findByText(MESSAGES.notInstructor);
     expect(screen.queryByRole("link", { name: /CSV/ })).toBeNull();
+  });
+
+  const exerciseModules = [
+    { module: "m1", exercises: ["count_parameters", "weights_gb"] },
+    { module: "m9", exercises: ["normalize_rows"] },
+  ];
+
+  it("shows exercises passed per student and per exercise", async () => {
+    const withExercises = {
+      ...summary,
+      exerciseModules,
+      students: [
+        { ...summary.students[0], exercises: { m1: ["weights_gb"], m9: ["normalize_rows"] } },
+        { ...summary.students[1], exercises: {} },
+      ],
+    };
+    serve(200, withExercises);
+    render(<InstructorDashboard outline={outline} />);
+    const students = (await screen.findByText(/2 students have opened/)).closest("table")!;
+    expect(within(students).getByRole("row", { name: /Ada/ })).toHaveTextContent("2 of 3 (67%)");
+    expect(within(students).getByRole("row", { name: /u-2/ })).toHaveTextContent("None reported");
+
+    const table = screen.getByText(/reported passing each exercise/).closest("table")!;
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Foundationscount_parameters0 of 2 (0%)",
+      "Foundationsweights_gb1 of 2 (50%)",
+      "m9normalize_rows1 of 2 (50%)", // a module the outline does not list keeps its folder name
+    ]);
+    expect(screen.getByText(/may still have done the work/)).toBeInTheDocument();
+  });
+
+  it("leaves the exercises section out when the server sends none", async () => {
+    serve(200, summary);
+    render(<InstructorDashboard outline={outline} />);
+    const students = (await screen.findByText(/2 students have opened/)).closest("table")!;
+    expect(within(students).getByRole("row", { name: /Ada/ })).toHaveTextContent("None set");
+    expect(screen.queryByText(/reported passing each exercise/)).toBeNull();
   });
 });

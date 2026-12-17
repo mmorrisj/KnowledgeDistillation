@@ -7,11 +7,14 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 from sqlalchemy.orm import Session, sessionmaker
 
+from kd_course.exercises.codes import InvalidCode, decode
 from server.auth import Identity
 from server.progress import (
     TooManyAttempts,
     complete_lesson,
+    load_exercises,
     load_progress,
+    record_exercises,
     record_quiz,
     touch_student,
 )
@@ -33,6 +36,12 @@ class QuizAnswer(BaseModel):
     quiz_id: QuizId
     answer: Annotated[StrictStr, Field(max_length=2000)]
     correct: StrictBool
+
+
+class ExerciseCode(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    code: Annotated[StrictStr, Field(min_length=1, max_length=64)]
 
 
 def from_this_site(x_kd_course: Annotated[str | None, Header()] = None) -> None:
@@ -87,5 +96,33 @@ def build_progress_router(
             ) from error
         db.commit()
         return record
+
+    @router.get("/exercises")
+    def exercises(who: Who, db: Database) -> dict[str, dict[str, bool]]:
+        student = touch_student(db, who)
+        stored = load_exercises(db, student)
+        db.commit()
+        return stored
+
+    @router.post("/exercises", dependencies=[Depends(from_this_site)])
+    def exercise_code(body: ExerciseCode, who: Who, db: Database) -> dict:
+        """Record the completion code a student copied from an exercise notebook."""
+        try:
+            module, results = decode(body.code)
+        except InvalidCode as error:
+            raise HTTPException(
+                status_code=422,
+                detail="That is not a valid code. Copy it again from the last cell of the "
+                "exercise notebook.",
+            ) from error
+        student = touch_student(db, who)
+        stored = record_exercises(db, student, module, results)
+        db.commit()
+        return {
+            "module": module,
+            "exercises": stored,
+            "passed": sum(stored.values()),
+            "total": len(stored),
+        }
 
     return router

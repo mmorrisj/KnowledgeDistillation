@@ -9,6 +9,8 @@ export type StudentSummary = {
   lessons: Record<string, string>;
   questionsAnswered: number;
   questionsCorrect: number;
+  /** Exercises reported as passed, by module. Missing on an older server. */
+  exercises?: Record<string, string[]>;
 };
 export type QuestionSummary = {
   lessonId: string;
@@ -18,7 +20,13 @@ export type QuestionSummary = {
   correctEventually: number;
   attempts: number;
 };
-export type ClassSummary = { students: StudentSummary[]; questions: QuestionSummary[] };
+/** One module's exercises, in the order its notebook has them. */
+export type ExerciseModule = { module: string; exercises: string[] };
+export type ClassSummary = {
+  students: StudentSummary[];
+  questions: QuestionSummary[];
+  exerciseModules?: ExerciseModule[];
+};
 
 /** The course as the site was built: modules in order, each with its lessons in order. */
 export type Outline = { title: string; lessons: { id: string; title: string }[] }[];
@@ -126,6 +134,9 @@ export type StudentDetail = {
   student: Pick<StudentSummary, "id" | "userId" | "name" | "email" | "firstSeenAt" | "lastSeenAt">;
   lessons: Record<string, string>;
   questions: StudentQuestion[];
+  /** For each module the student reported, each exercise and whether it passed. */
+  exercises?: Record<string, Record<string, boolean>>;
+  exerciseModules?: ExerciseModule[];
 };
 
 export function isStudentDetail(value: unknown): value is StudentDetail {
@@ -186,4 +197,33 @@ export function studentQuestionRows(
 export function selectedStudent(search: string): number | null {
   const raw = new URLSearchParams(search).get("student");
   return raw !== null && /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : null;
+}
+
+/** A module's title from the course outline, given its folder name such as "03-white-box". */
+export function moduleTitle(outline: Outline, module: string): string {
+  const found = outline.find((entry) => entry.lessons.some((lesson) => lesson.id.split("/")[0] === module));
+  return found?.title ?? module;
+}
+
+/** How many exercises a student has reported as passed, across all modules. */
+export function exercisesPassed(student: StudentSummary): number {
+  return Object.values(student.exercises ?? {}).reduce((total, names) => total + names.length, 0);
+}
+
+export type ExerciseRow = { module: string; moduleTitle: string; exercise: string; passed: number };
+
+/** Per exercise, how many students reported passing it, in course order. */
+export function exerciseRows(
+  outline: Outline,
+  modules: ExerciseModule[],
+  students: StudentSummary[],
+): ExerciseRow[] {
+  return modules.flatMap(({ module, exercises }) =>
+    exercises.map((exercise) => ({
+      module,
+      moduleTitle: moduleTitle(outline, module),
+      exercise,
+      passed: students.filter((student) => student.exercises?.[module]?.includes(exercise)).length,
+    })),
+  );
 }

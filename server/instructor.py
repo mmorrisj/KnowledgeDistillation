@@ -8,7 +8,9 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import aggregate_order_by
 from sqlalchemy.orm import Session
 
-from server.db import LessonProgress, QuizAttempt, Student
+from kd_course.exercises.codes import MODULES
+from server.db import ExerciseResult, LessonProgress, QuizAttempt, Student
+from server.progress import load_exercises
 
 
 def load_summary(session: Session) -> dict:
@@ -54,6 +56,14 @@ def load_summary(session: Session) -> dict:
         question["correctEventually"] += bool(eventually)
         question["attempts"] += attempts
 
+    exercises: dict[int, dict[str, list[str]]] = defaultdict(dict)
+    for student_id, module, exercise in session.execute(
+        sa.select(ExerciseResult.student_id, ExerciseResult.module, ExerciseResult.exercise)
+        .join(Student, Student.id == ExerciseResult.student_id)
+        .where(learner, ExerciseResult.passed)
+    ):
+        exercises[student_id].setdefault(module, []).append(exercise)
+
     students = session.scalars(
         sa.select(Student)
         .where(learner)
@@ -71,13 +81,29 @@ def load_summary(session: Session) -> dict:
                 "lessons": lessons.get(student.id, {}),
                 "questionsAnswered": answered.get(student.id, 0),
                 "questionsCorrect": correct.get(student.id, 0),
+                "exercises": _in_notebook_order(exercises.get(student.id, {})),
             }
             for student in students
         ],
+        "exerciseModules": exercise_modules(),
         "questions": [
             {"lessonId": lesson_id, "quizId": quiz_id, **counts}
             for (lesson_id, quiz_id), counts in sorted(questions.items())
         ],
+    }
+
+
+def exercise_modules() -> list[dict]:
+    """Every module's exercises, in order, so the page knows what could have been reported."""
+    return [{"module": module, "exercises": list(names)} for module, names in MODULES.items()]
+
+
+def _in_notebook_order(passed: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Passed exercise names per module, modules and names in the course's order."""
+    return {
+        module: [name for name in names if name in passed[module]]
+        for module, names in MODULES.items()
+        if module in passed
     }
 
 
@@ -118,6 +144,8 @@ def load_student(session: Session, student_id: int) -> dict | None:
             "lastSeenAt": student.last_seen_at.isoformat(),
         },
         "lessons": {lesson_id: completed_at.isoformat() for lesson_id, completed_at in lessons},
+        "exercises": load_exercises(session, student_id),
+        "exerciseModules": exercise_modules(),
         "questions": [
             {
                 "lessonId": lesson_id,

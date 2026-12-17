@@ -176,11 +176,18 @@ each is right or what looks wrong. They need no GPU and run in seconds.
   and says which exercises are still to do.
 - Worked answers are in `labs/solutions/`. They are in the repository on
   purpose, so anyone can check their work. Try the check's hint first.
-- Exercise results are not sent anywhere. The instructor view does not show them.
+- The last cell prints a short code that records which exercises pass. On a
+  course site that records progress, paste it into the box on that module's lab
+  lesson and your instructor can see it. Nothing is sent from the notebook
+  itself. The code is your own report, not a grade.
 
 For lesson authors: an exercise cell carries the tag `exercise:<function name>`
 and holds only the function's signature, its docstring and
 `raise NotImplementedError`. The cell after it calls `check(<function>)`.
+
+Each module's exercises are also listed, in order, in
+`src/kd_course/exercises/codes.py`. A code stores one bit per exercise in that
+order, so add new exercises only to the end of a module's list.
 
 Each exercise is described once in `src/kd_course/exercises/`: some inputs, a
 reference answer, and the common mistakes with the hint each should get. Add

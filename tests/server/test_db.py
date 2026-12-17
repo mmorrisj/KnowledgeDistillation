@@ -5,7 +5,7 @@ from server.config import Settings
 from server.db import Base, make_engine, schema_problems
 from tests.server.conftest import alembic_config
 
-TABLES = {"students", "lesson_progress", "quiz_attempts"}
+TABLES = {"students", "lesson_progress", "quiz_attempts", "exercise_results"}
 
 
 def test_database_setting_problems():

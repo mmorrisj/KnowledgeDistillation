@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("torch")
 nbformat = pytest.importorskip("nbformat")
 
-from kd_course.exercises import NOT_WRITTEN  # noqa: E402
+from kd_course.exercises import MODULES, NOT_WRITTEN, decode  # noqa: E402
 
 LABS = Path(__file__).resolve().parents[2] / "labs"
 # Each exercise notebook, with the file that holds its worked answers.
@@ -64,6 +64,47 @@ def exercise(request):
     notebook = nbformat.read(path, as_version=4)
     names = [name for cell in notebook.cells if (name := exercise_name(cell))]
     return notebook, names, load_answers(EXERCISES[path])
+
+
+def reported_code(printed: str) -> str | None:
+    """The completion code a notebook printed, if it printed one."""
+    codes = [line.strip() for line in printed.splitlines() if line.strip().startswith("KD")]
+    return codes[-1] if codes else None
+
+
+@pytest.mark.parametrize("path", list(EXERCISES), ids=lambda p: p.parent.name)
+def test_notebook_exercises_match_the_list_codes_are_built_from(path):
+    """A code stores one bit per exercise, in order, so the two lists must agree."""
+    notebook = nbformat.read(path, as_version=4)
+    names = [name for cell in notebook.cells if (name := exercise_name(cell))]
+    assert MODULES[path.parent.name.replace("_", "-")] == names
+
+
+def test_every_module_with_codes_has_a_notebook():
+    assert {path.parent.name.replace("_", "-") for path in EXERCISES} == set(MODULES)
+
+
+@pytest.mark.parametrize("path", list(EXERCISES), ids=lambda p: p.parent.name)
+def test_notebook_reports_a_code_for_what_passed(path):
+    module = path.parent.name.replace("_", "-")
+    notebook = nbformat.read(path, as_version=4)
+    names = [name for cell in notebook.cells if (name := exercise_name(cell))]
+    answers = load_answers(EXERCISES[path])
+
+    unanswered = run(notebook)
+    assert reported_code(unanswered) is None  # nothing passes, so nothing to paste
+    assert "no code to report" in unanswered
+
+    everything = run(notebook, {name: inspect.getsource(getattr(answers, name)) for name in names})
+    assert decode(reported_code(everything)) == (module, {name: True for name in names})
+
+    # Only the first exercise answered: the code says so, and does not claim the rest.
+    first = names[0]
+    partial = run(notebook, {first: inspect.getsource(getattr(answers, first))})
+    decoded_module, results = decode(reported_code(partial))
+    assert decoded_module == module
+    assert results[first] is True
+    assert sum(results.values()) < len(names)
 
 
 def test_every_exercise_notebook_is_listed():
