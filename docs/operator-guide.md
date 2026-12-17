@@ -232,7 +232,10 @@ interactive parts, and progress saved in the reader's browser. There is no
 server behind it, so there is no instructor view and nothing is recorded.
 
 To turn it on, open the repository on GitHub and go to Settings, then Pages,
-and set the source to "GitHub Actions". After that, every change merged to
+and set the source to "GitHub Actions". Do not choose "Deploy from a branch": with
+that setting GitHub also tries to build the repository with Jekyll on every
+push, which fails on this project's files and sends a failure email each time,
+even though the real site still publishes. After that, every change merged to
 `main` is published by the "Pages preview" workflow. You can also run that
 workflow by hand from the Actions tab. To turn the preview off, disable the
 workflow or unpublish the site on the same Pages settings page.
