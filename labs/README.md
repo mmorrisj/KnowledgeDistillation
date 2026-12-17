@@ -147,6 +147,7 @@ For that, each lab still has to be run once on a GPU.
 |---|---|---|
 | 1. Foundations | `01_foundations/01_setup_check.ipynb` | 5 to 10 min after download |
 | 2. Baselines and evaluation | `02_baselines/01_baselines.ipynb` | 20 to 30 min |
+| 3. White-box distillation, exercises | `03_white_box/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
 | 3. White-box distillation | `03_white_box/01_white_box.ipynb` | about 45 min; needs the Module 2 results |
 | 4. Black-box distillation | `04_black_box/01_black_box.ipynb` | about 45 min; needs the Module 2 results |
 | 5. LoRA and QLoRA | `05_lora/01_lora.ipynb` | about 40 min; needs the Module 2 and 3 results |
@@ -157,12 +158,31 @@ For that, each lab still has to be run once on a GPU.
 
 Clear all outputs before committing a notebook.
 
+## Exercises
+
+Some modules have an exercise notebook as well as a lab. In an exercise notebook
+you write a few short functions yourself, and a check cell tells you whether
+each is right or what looks wrong. They need no GPU and run in seconds.
+
+- An unanswered exercise does not stop the notebook: "Run All" reaches the end
+  and says which exercises are still to do.
+- Worked answers are in `labs/solutions/`. They are in the repository on
+  purpose, so anyone can check their work. Try the check's hint first.
+- Exercise results are not sent anywhere. The instructor view does not show them.
+
+For lesson authors: an exercise cell carries the tag `exercise:<function name>`
+and holds only the function's signature, its docstring and
+`raise NotImplementedError`. The checks live in `src/kd_course/exercises.py`.
+Add the notebook and its answers file to `EXERCISES` in
+`tests/labs/test_exercise_notebooks.py`; the tests then run the notebook
+unanswered and with the answers swapped in.
+
 ## Running every lab in one sitting
 
 Use this to check a new GPU machine, or after changing the labs. Allow about
 five and a half hours.
 
-1. Run the notebooks in this order: 1, 2, 3, 4, 5, 7, then 6, 8 and 9. Labs 3,
+1. Run the lab notebooks (the files named `01_...`) in this order: 1, 2, 3, 4, 5, 7, then 6, 8 and 9. Labs 3,
    4, 5 and 7 read results that earlier labs saved; Labs 6, 8 and 9 stand
    alone. If Lab 1 fails, stop and fix the machine first.
 2. In each notebook, choose "Restart Kernel and Run All Cells".

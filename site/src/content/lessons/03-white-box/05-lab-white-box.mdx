@@ -17,6 +17,16 @@ import ReviewCard from "../../../components/ReviewCard.tsx";
 
 This lab produces the third number. It needs the results from the Module 2 lab, so run that first.
 
+## First, write the loss yourself
+
+Before the lab, open the exercise notebook:
+
+`labs/03_white_box/00_exercises.ipynb`
+
+It takes about 20 minutes and needs no GPU. You write three short functions: softening a distribution, the KL divergence, and the distillation loss from lesson 3.4. Each has a check that tells you at once whether it is right, and if not, what looks wrong. You then use your own code to measure why the loss has a T squared in it.
+
+The lab does not depend on your answers, so you can do the two in either order. Doing the exercises first makes the lab's results easier to read.
+
 ## What the lab does
 
 1. **Scores every message with the teacher**: the pool, the gold sets and the test set. This is the slow step. The scores are saved, so it runs once.
