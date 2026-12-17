@@ -66,7 +66,7 @@ Predict and write down:
 
 ## Reading the results
 
-- **Size and accuracy at 8 bits.** Expect about a quarter of the size. Check the paired interval before deciding whether the accuracy changed.
+- **Size and accuracy at 8 bits.** Expect a little under half the size, not a quarter. Only the linear layers are converted; the table of token embeddings, about a quarter of this model's weights, stays at full precision. Check the paired interval before deciding whether the accuracy changed.
 - **CPU against GPU.** A small encoder is often fast enough on a CPU, which is a much cheaper machine. If the 8-bit CPU version meets your latency target, you may not need a GPU to serve it at all.
 - **Latency through the service against latency in the notebook.** The difference is the cost of the network and the web framework. For a model this small it can be a large share of the total.
 - **Student against teacher.** Accuracy and cost side by side. This is the measured version of the calculator in lesson 1.1. Remember the cost figure assumes a busy machine.
