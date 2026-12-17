@@ -142,15 +142,21 @@ def shape_problem(got: Any, want: Any) -> str | None:
         if math.isnan(got):
             return "The result is NaN."
         return None
-    if isinstance(want, list | tuple):
+    if isinstance(want, tuple):
+        # A tuple is several results returned together: each has its own kind.
         if not isinstance(got, list | tuple):
-            return f"Return {_kind(want)}. Your function returned {_kind(got)}."
+            return f"Return {len(want)} values together. Your function returned {_kind(got)}."
         if len(got) != len(want):
             return f"Return {len(want)} values. Your function returned {len(got)}."
         for a, b in zip(got, want, strict=True):
             problem = shape_problem(a, b)
             if problem:
                 return problem
+        return None
+    if isinstance(want, list):
+        # A list's length and contents are part of the answer, so only its kind is checked here.
+        if not isinstance(got, list | tuple):
+            return f"Return a list. Your function returned {_kind(got)}."
     return None
 
 

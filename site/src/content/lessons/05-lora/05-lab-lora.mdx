@@ -25,6 +25,16 @@ In Module 2 the prompted teacher needed the list of all 77 types in every reques
 
 That is about 30 tokens in place of 600. Training is fast because the examples are short, and the finished student is cheap to run for the same reason. This is one of the practical gains of distilling a prompted model into a trained one.
 
+## First, write it yourself
+
+Before the lab, open the exercise notebook:
+
+`labs/05_lora/00_exercises.ipynb`
+
+It takes about 20 minutes and needs no GPU. You write LoRA's forward pass, fold the adapter back into the weights, and count what it trains. Each has a check that tells you at once whether it is right, and if not, what looks wrong.
+
+The lab does not depend on your answers, so you can do the two in either order.
+
 ## What the lab does
 
 The training data is the same for every run: the 616 gold messages plus the pool, labelled with the teacher's top choice from the scores you saved in Lab 3. Only the student and the way it is trained change.

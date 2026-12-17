@@ -22,6 +22,9 @@ EXERCISES = {
     LABS / "01_foundations" / "00_exercises.ipynb": SOLUTIONS / "foundations_exercises.py",
     LABS / "02_baselines" / "00_exercises.ipynb": SOLUTIONS / "baselines_exercises.py",
     LABS / "03_white_box" / "00_exercises.ipynb": SOLUTIONS / "white_box_exercises.py",
+    LABS / "04_black_box" / "00_exercises.ipynb": SOLUTIONS / "black_box_exercises.py",
+    LABS / "05_lora" / "00_exercises.ipynb": SOLUTIONS / "lora_exercises.py",
+    LABS / "06_generative" / "00_exercises.ipynb": SOLUTIONS / "generative_exercises.py",
 }
 
 

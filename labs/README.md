@@ -151,8 +151,11 @@ For that, each lab still has to be run once on a GPU.
 | 2. Baselines and evaluation | `02_baselines/01_baselines.ipynb` | 20 to 30 min |
 | 3. White-box distillation, exercises | `03_white_box/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
 | 3. White-box distillation | `03_white_box/01_white_box.ipynb` | about 45 min; needs the Module 2 results |
+| 4. Black-box distillation, exercises | `04_black_box/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
 | 4. Black-box distillation | `04_black_box/01_black_box.ipynb` | about 45 min; needs the Module 2 results |
+| 5. LoRA and QLoRA, exercises | `05_lora/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
 | 5. LoRA and QLoRA | `05_lora/01_lora.ipynb` | about 40 min; needs the Module 2 and 3 results |
+| 6. Distilling generative models, exercises | `06_generative/00_exercises.ipynb` | about 25 min; no GPU; stands alone |
 | 6. Distilling generative models | `06_generative/01_generative.ipynb` | about 50 min; stands alone |
 | 7. Compress and serve | `07_serve/01_serve.ipynb` | about 45 min; needs the Module 2 and 3 results |
 | 8. Distilling vision models | `08_vision/01_vision.ipynb` | about 40 min; stands alone; downloads about 800 MB of images |
