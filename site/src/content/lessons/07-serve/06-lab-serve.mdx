@@ -17,6 +17,16 @@ import ReviewCard from "../../../components/ReviewCard.tsx";
 
 This is the capstone. You take a student from the earlier modules through to a running service, and produce the comparison the course has been building toward. It needs results from Labs 2 and 3.
 
+## First, write it yourself
+
+Before the lab, open the exercise notebook:
+
+`labs/07_serve/00_exercises.ipynb`
+
+It takes about 25 minutes and needs no GPU. You write quantization, the 95th percentile of response times, and the cascade that sends uncertain messages to the teacher. Each has a check that tells you at once whether it is right, and if not, what looks wrong.
+
+The lab does not depend on your answers, so you can do the two in either order.
+
 ## What the lab does
 
 1. **Trains and saves the student.** The probability-trained encoder from Module 3 is trained again from your saved teacher scores and written to one folder.
