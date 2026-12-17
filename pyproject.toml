@@ -37,3 +37,9 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Worked answers are written the way a student would write them.
+"labs/solutions/*" = ["B905"]
+# An exercise notebook imports what the student will need before they have used it.
+"labs/*/00_exercises.ipynb" = ["F401"]

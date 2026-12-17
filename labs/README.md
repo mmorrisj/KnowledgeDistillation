@@ -145,7 +145,9 @@ For that, each lab still has to be run once on a GPU.
 
 | Module | Notebook | Time |
 |---|---|---|
+| 1. Foundations, exercises | `01_foundations/00_exercises.ipynb` | about 15 min; no GPU; stands alone |
 | 1. Foundations | `01_foundations/01_setup_check.ipynb` | 5 to 10 min after download |
+| 2. Baselines and evaluation, exercises | `02_baselines/00_exercises.ipynb` | about 25 min; no GPU; stands alone |
 | 2. Baselines and evaluation | `02_baselines/01_baselines.ipynb` | 20 to 30 min |
 | 3. White-box distillation, exercises | `03_white_box/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
 | 3. White-box distillation | `03_white_box/01_white_box.ipynb` | about 45 min; needs the Module 2 results |
@@ -172,10 +174,14 @@ each is right or what looks wrong. They need no GPU and run in seconds.
 
 For lesson authors: an exercise cell carries the tag `exercise:<function name>`
 and holds only the function's signature, its docstring and
-`raise NotImplementedError`. The checks live in `src/kd_course/exercises.py`.
-Add the notebook and its answers file to `EXERCISES` in
-`tests/labs/test_exercise_notebooks.py`; the tests then run the notebook
-unanswered and with the answers swapped in.
+`raise NotImplementedError`. The cell after it calls `check(<function>)`.
+
+Each exercise is described once in `src/kd_course/exercises/`: some inputs, a
+reference answer, and the common mistakes with the hint each should get. Add
+the notebook and its answers file to `EXERCISES` in
+`tests/labs/test_exercise_notebooks.py`. The tests then run the notebook
+unanswered and with the answers swapped in, and check that every listed
+mistake produces its hint.
 
 ## Running every lab in one sitting
 

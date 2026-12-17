@@ -23,6 +23,16 @@ You need a GPU machine you can reach over SSH, with this course's repo on it. Th
 
 The first run downloads about 16 GB of model files, so start it on a good connection.
 
+## First, write it yourself
+
+Before the lab, open the exercise notebook:
+
+`labs/01_foundations/00_exercises.ipynb`
+
+It takes about 15 minutes and needs no GPU. You write four small calculations: counting a model's parameters, the memory its weights need, what 1,000 API requests cost, and the volume at which your own machine becomes cheaper. Each has a check that tells you at once whether it is right, and if not, what looks wrong.
+
+The lab does not depend on your answers, so you can do the two in either order.
+
 ## What the lab does
 
 1. **Checks the machine.** It looks for a GPU with at least 22 GB of memory, support for the bf16 number format, and enough free disk.
