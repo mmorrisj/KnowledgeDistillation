@@ -17,8 +17,11 @@ from kd_course.exercises import NOT_WRITTEN  # noqa: E402
 
 LABS = Path(__file__).resolve().parents[2] / "labs"
 # Each exercise notebook, with the file that holds its worked answers.
+SOLUTIONS = LABS / "solutions"
 EXERCISES = {
-    LABS / "03_white_box" / "00_exercises.ipynb": LABS / "solutions" / "white_box_exercises.py",
+    LABS / "01_foundations" / "00_exercises.ipynb": SOLUTIONS / "foundations_exercises.py",
+    LABS / "02_baselines" / "00_exercises.ipynb": SOLUTIONS / "baselines_exercises.py",
+    LABS / "03_white_box" / "00_exercises.ipynb": SOLUTIONS / "white_box_exercises.py",
 }
 
 
