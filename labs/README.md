@@ -157,8 +157,11 @@ For that, each lab still has to be run once on a GPU.
 | 5. LoRA and QLoRA | `05_lora/01_lora.ipynb` | about 40 min; needs the Module 2 and 3 results |
 | 6. Distilling generative models, exercises | `06_generative/00_exercises.ipynb` | about 25 min; no GPU; stands alone |
 | 6. Distilling generative models | `06_generative/01_generative.ipynb` | about 50 min; stands alone |
+| 7. Compress and serve, exercises | `07_serve/00_exercises.ipynb` | about 25 min; no GPU; stands alone |
 | 7. Compress and serve | `07_serve/01_serve.ipynb` | about 45 min; needs the Module 2 and 3 results |
+| 8. Distilling vision models, exercises | `08_vision/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
 | 8. Distilling vision models | `08_vision/01_vision.ipynb` | about 40 min; stands alone; downloads about 800 MB of images |
+| 9. Embedding distillation and search, exercises | `09_embeddings/00_exercises.ipynb` | about 25 min; no GPU; stands alone |
 | 9. Embedding distillation and search | `09_embeddings/01_embeddings.ipynb` | about 30 min; stands alone; Postgres optional |
 
 Clear all outputs before committing a notebook.

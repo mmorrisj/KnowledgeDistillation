@@ -27,6 +27,16 @@ export KD_COURSE_DATABASE_URL=postgresql+psycopg://user:password@localhost/dbnam
 
 Without it, the lab uses an in-memory store with the same methods and tells you so. Everything runs either way. The index comparison in the last section is only meaningful with Postgres.
 
+## First, write it yourself
+
+Before the lab, open the exercise notebook:
+
+`labs/09_embeddings/00_exercises.ipynb`
+
+It takes about 25 minutes and needs no GPU. You write the similarity-matching loss, an exact search, and precision at k. Each has a check that tells you at once whether it is right, and if not, what looks wrong.
+
+The lab does not depend on your answers, so you can do the two in either order.
+
 ## What the lab does
 
 1. **Embeds the collection and the queries with the teacher.**
