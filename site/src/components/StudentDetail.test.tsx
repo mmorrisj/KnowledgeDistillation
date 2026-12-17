@@ -100,6 +100,27 @@ describe("StudentDetail", () => {
     expect(screen.getByText(/not as a grade/)).toBeInTheDocument();
   });
 
+  it("shows the exercises the student reported, by module", async () => {
+    serve({
+      "/api/instructor/students/7": [
+        200,
+        { ...detail, exercises: { m1: { count_parameters: true, weights_gb: false } } },
+      ],
+    });
+    render(<StudentDetail studentId={7} outline={outline} onBack={() => {}} />);
+    const table = (await screen.findByText(/What Ada has reported/)).closest("table")!;
+    expect(within(table).getAllByRole("row").slice(1).map((row) => row.textContent)).toEqual([
+      "Foundationscount_parametersPassed",
+      "Foundationsweights_gbNot yet",
+    ]);
+  });
+
+  it("says so when the student has reported no exercises", async () => {
+    serve({ "/api/instructor/students/7": [200, detail] });
+    render(<StudentDetail studentId={7} outline={outline} onBack={() => {}} />);
+    expect(await screen.findByText(DETAIL_MESSAGES.noExercises)).toBeInTheDocument();
+  });
+
   it("handles a student who has done nothing", async () => {
     serve({ "/api/instructor/students/7": [200, { ...detail, lessons: {}, questions: [] }] });
     render(<StudentDetail studentId={7} outline={outline} onBack={() => {}} />);

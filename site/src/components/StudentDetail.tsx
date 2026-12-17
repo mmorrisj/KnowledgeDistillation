@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   displayName,
   isStudentDetail,
+  moduleTitle,
   outlineLessonIds,
   studentLessonRows,
   studentQuestionRows,
@@ -16,6 +17,7 @@ export const DETAIL_MESSAGES = {
   missing: "There is no student with this address. They may have been removed.",
   failed: "Could not load this student. Reload the page to try again.",
   noAnswers: "This student has not answered a question yet.",
+  noExercises: "This student has not reported any exercises yet.",
 } as const;
 
 type State = { kind: "loading" | "missing" | "failed" } | { kind: "ready"; detail: Detail };
@@ -90,6 +92,7 @@ export default function StudentDetail({ studentId, outline, questionText = {}, o
   const lessonIds = outlineLessonIds(outline);
   const done = lessonIds.filter((id) => id in lessons).length;
   const name = displayName(student);
+  const reported = Object.entries(state.detail.exercises ?? {});
 
   return (
     <div className="instructor">
@@ -126,6 +129,41 @@ export default function StudentDetail({ studentId, outline, questionText = {}, o
             </table>
           </div>
         ))}
+      </section>
+
+      <section aria-labelledby="student-exercises-title">
+        <h2 id="student-exercises-title">Exercises</h2>
+        {reported.length === 0 ? (
+          <p className="card" role="status">
+            {DETAIL_MESSAGES.noExercises}
+          </p>
+        ) : (
+          <div className="table-wrap">
+            <table className="data-table">
+              <caption>What {name} has reported from the exercise notebooks.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Module</th>
+                  <th scope="col">Exercise</th>
+                  <th scope="col">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {reported.flatMap(([module, results]) =>
+                  Object.entries(results).map(([exercise, passed]) => (
+                    <tr key={`${module}#${exercise}`}>
+                      <th scope="row">{moduleTitle(outline, module)}</th>
+                      <td>
+                        <code>{exercise}</code>
+                      </td>
+                      <td>{passed ? "Passed" : <span className="share">Not yet</span>}</td>
+                    </tr>
+                  )),
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section aria-labelledby="student-questions-title">

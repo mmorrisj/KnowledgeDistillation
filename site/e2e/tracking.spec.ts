@@ -75,6 +75,35 @@ test("without a token the site still reads, but nothing is saved", async ({ brow
   await context.close();
 });
 
+test("a student reports exercise results by pasting a code", async ({ page }) => {
+  await page.goto("/modules/03-white-box/05-lab-white-box/");
+  await hydrated(page);
+  const box = page.getByRole("region", { name: "Report your exercise results" });
+  await expect(box).toBeVisible();
+
+  // A mistyped code is refused with an explanation, and nothing is recorded.
+  await box.getByLabel("Completion code").fill("KD03-7-0000");
+  await box.getByRole("button", { name: "Record" }).click();
+  await expect(box.getByText(/Copy it again/)).toBeVisible();
+  await expect(box.getByText(/Recorded so far/)).toHaveCount(0);
+
+  // The code a notebook printed is recorded, typed in lower case with stray spaces.
+  await box.getByLabel("Completion code").fill(`  ${read(".tracking-code").toLowerCase()} `);
+  await box.getByRole("button", { name: "Record" }).click();
+  await expect(box.getByText("Recorded so far: 2 of 3 exercises passed.")).toBeVisible();
+  await expect(box.getByRole("listitem")).toHaveText(["soften passed", "kl_divergence not yet", "kd_loss passed"]);
+
+  // It is still there after a reload, and the box passes the accessibility checks.
+  await page.reload();
+  await hydrated(page);
+  await expect(box.getByText("Recorded so far: 2 of 3 exercises passed.")).toBeVisible();
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const results = await new AxeBuilder({ page }).include(".exercise-code").analyze();
+    expect(results.violations).toEqual([]);
+  }
+});
+
 test("an instructor sees the class; a student does not", async ({ page, browser }) => {
   // The student (this test's default identity) does some work.
   const write = { "X-KD-Course": "1" };
@@ -121,6 +150,13 @@ test("an instructor sees the class; a student does not", async ({ page, browser 
     teacher.getByRole("row", { name: /Which of these is the best candidate for distillation\?/ }),
   ).toContainText("ID when-to-distill");
 
+  // The exercises the student reported with a code show in the class view.
+  await expect(student).toContainText(/2 of 30 \(7%\)/);
+  const softenRow = teacher.getByRole("row", { name: /soften/ });
+  await expect(softenRow).toContainText("White-box distillation");
+  await expect(softenRow).toContainText("1 of 1 (100%)");
+  await expect(teacher.getByRole("row", { name: /kl_divergence/ })).toContainText("0 of 1 (0%)");
+
   // The instructor can download the class as CSV files; the student cannot.
   const [download] = await Promise.all([
     teacher.waitForEvent("download"),
@@ -141,6 +177,9 @@ test("an instructor sees the class; a student does not", async ({ page, browser 
   await expect(answered).toContainText("Right first time");
   await expect(answered.getByRole("listitem")).toHaveText(["x (right)"]);
   await expect(teacher.getByRole("row", { name: /e2e-q/ })).toContainText("Not right yet");
+  const reported = teacher.getByText(/What Test Student has reported/).locator("xpath=ancestor::table");
+  await expect(reported.getByRole("row", { name: /kd_loss/ })).toContainText("Passed");
+  await expect(reported.getByRole("row", { name: /kl_divergence/ })).toContainText("Not yet");
 
   // The student cannot read that record, even with its address.
   const studentAddress = new URL(teacher.url()).search;

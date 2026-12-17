@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   displayName,
+  exerciseRows,
+  exercisesPassed,
   isClassSummary,
   lessonRows,
   lessonsDone,
@@ -32,6 +34,7 @@ export const EXPORTS = [
   { name: "students", label: "Students", about: "One row per student, with totals." },
   { name: "lessons", label: "Lessons completed", about: "One row per lesson a student completed." },
   { name: "answers", label: "Answers", about: "One row per answer a student gave, in order." },
+  { name: "exercises", label: "Exercises", about: "One row per exercise a student has reported." },
 ] as const;
 
 type State =
@@ -119,6 +122,9 @@ export default function InstructorDashboard({ outline, questionText = {} }: Prop
   const lessonIds = outlineLessonIds(outline);
   const groups = lessonRows(outline, students);
   const rows = questionRows(outline, questions, questionText);
+  const exerciseModules = state.summary.exerciseModules ?? [];
+  const exercises = exerciseRows(outline, exerciseModules, students);
+  const exerciseTotal = exercises.length;
 
   if (students.length === 0) {
     return (
@@ -159,6 +165,7 @@ export default function InstructorDashboard({ outline, questionText = {} }: Prop
                 <th scope="col">Student</th>
                 <th scope="col">Lessons completed</th>
                 <th scope="col">Questions right</th>
+                <th scope="col">Exercises passed</th>
                 <th scope="col">Last active</th>
               </tr>
             </thead>
@@ -187,6 +194,15 @@ export default function InstructorDashboard({ outline, questionText = {} }: Prop
                       "None answered"
                     ) : (
                       <Share part={student.questionsCorrect} whole={student.questionsAnswered} />
+                    )}
+                  </td>
+                  <td>
+                    {exerciseTotal === 0 ? (
+                      "None set"
+                    ) : exercisesPassed(student) === 0 ? (
+                      "None reported"
+                    ) : (
+                      <Share part={exercisesPassed(student)} whole={exerciseTotal} />
                     )}
                   </td>
                   <td>{day(student.lastSeenAt)}</td>
@@ -223,6 +239,42 @@ export default function InstructorDashboard({ outline, questionText = {} }: Prop
           </div>
         ))}
       </section>
+
+      {exerciseTotal > 0 && (
+        <section aria-labelledby="exercises-title">
+          <h2 id="exercises-title">Exercises</h2>
+          <p className="feedback">
+            Students write these functions in the exercise notebooks and paste a code here to
+            report which ones pass. It is each student's own report, not a grade, and a student
+            who has not pasted a code may still have done the work.
+          </p>
+          <div className="table-wrap">
+            <table className="data-table">
+              <caption>Students who reported passing each exercise.</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Module</th>
+                  <th scope="col">Exercise</th>
+                  <th scope="col">Students who passed it</th>
+                </tr>
+              </thead>
+              <tbody>
+                {exercises.map((row) => (
+                  <tr key={`${row.module}#${row.exercise}`}>
+                    <th scope="row">{row.moduleTitle}</th>
+                    <td>
+                      <code>{row.exercise}</code>
+                    </td>
+                    <td>
+                      <Share part={row.passed} whole={students.length} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       <section aria-labelledby="questions-title">
         <h2 id="questions-title">Questions</h2>

@@ -6,6 +6,9 @@ import {
   OTHER,
   percent,
   questionRows,
+  exerciseRows,
+  exercisesPassed,
+  moduleTitle,
   selectedStudent,
   studentLessonRows,
   studentQuestionRows,
@@ -194,5 +197,38 @@ describe("isStudentDetail", () => {
     for (const bad of [null, {}, { student: {}, lessons: {} }, { student: [], lessons: {}, questions: [] }]) {
       expect(isStudentDetail(bad)).toBe(false);
     }
+  });
+});
+
+describe("exercises", () => {
+  const modules = [
+    { module: "m1", exercises: ["a", "b"] },
+    { module: "zz", exercises: ["c"] },
+  ];
+
+  it("finds a module's title from its lessons' folder, or keeps the folder name", () => {
+    expect(moduleTitle(outline, "m1")).toBe("Foundations");
+    expect(moduleTitle(outline, "m2")).toBe("Baselines");
+    expect(moduleTitle(outline, "zz")).toBe("zz");
+  });
+
+  it("counts what a student passed, including for a student from an older server", () => {
+    expect(exercisesPassed(student("u-1", [], { exercises: { m1: ["a", "b"], zz: ["c"] } }))).toBe(3);
+    expect(exercisesPassed(student("u-1", [], { exercises: {} }))).toBe(0);
+    expect(exercisesPassed(student("u-1", []))).toBe(0);
+  });
+
+  it("counts students per exercise in course order, zero included", () => {
+    const rows = exerciseRows(outline, modules, [
+      student("u-1", [], { exercises: { m1: ["b"] } }),
+      student("u-2", [], { exercises: { m1: ["b"], zz: ["c"] } }),
+      student("u-3", []),
+    ]);
+    expect(rows.map((row) => [row.moduleTitle, row.exercise, row.passed])).toEqual([
+      ["Foundations", "a", 0],
+      ["Foundations", "b", 2],
+      ["zz", "c", 1],
+    ]);
+    expect(exerciseRows(outline, [], [])).toEqual([]);
   });
 });

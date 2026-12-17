@@ -129,11 +129,12 @@ Create the tables, and run this again after every update of the course:
 make migrate
 ```
 
-Three tables are created. `students` holds each student's ID from the token,
+Four tables are created. `students` holds each student's ID from the token,
 their name and email, whether they are an instructor, and when they were first
 and last seen. `lesson_progress`
 holds which lessons each student completed and when. `quiz_attempts` holds
-every answer a student gave to a question and whether it was right.
+every answer a student gave to a question and whether it was right. `exercise_results`
+holds which exercises each student has reported passing.
 
 If a save cannot reach the server, the page keeps showing the student's work,
 says that some progress is not saved yet, and sends it again later, including
@@ -153,18 +154,28 @@ Instructors open `/instructor/`. It shows:
 - each question, how many students answered it, how many were right the first
   time and in the end, and the average number of tries.
 
+The page also shows exercises: how many each student has reported passing, and
+for each exercise how many students passed it. Students write the exercises in
+notebooks on the GPU machine, which the site cannot see. So the last cell of
+each exercise notebook prints a short code, such as `KD03-7-X2PM`, and the
+student pastes it into a box on that module's lab lesson. The code records
+which exercises passed. It is the student's own report: it is not secret and
+could be made up, so treat it like the quiz results, as a guide and not a
+grade. A student who has not pasted a code may still have done the work.
+
 Selecting a student's name opens that student: every lesson with the date they
 completed it, and every answer they gave to each question, in order, marked
 right or wrong. The address changes to `/instructor/?student=<number>`, so it
 can be bookmarked, and the browser's Back button returns to the class.
 
-The page also offers three CSV files to download, for use in a spreadsheet:
+The page also offers four CSV files to download, for use in a spreadsheet:
 
 | File | One row per | Columns |
 |---|---|---|
 | Students | student | ID, user ID, name, email, lessons completed, questions answered, questions right, first seen, last active |
 | Lessons completed | lesson a student completed | student, lesson ID, when |
 | Answers | answer a student gave | student, lesson ID, question ID, attempt number, answer, right or not, when |
+| Exercises | exercise a student has reported | student, module, exercise, passed or not, when |
 
 Lessons and questions appear by ID, as in the lesson files, and times are in
 UTC. Instructors are left out, as on the page. The files hold students' names

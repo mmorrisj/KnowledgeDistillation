@@ -42,10 +42,13 @@ def quiz(client, who, lesson_id, quiz_id, correct, answer="a"):
 
 
 def summary(client, who):
+    """The class summary, without the fixed list of exercises (covered in test_exercise_api)."""
     response = client.get("/api/instructor/summary", headers=who)
     assert response.status_code == 200
     assert response.headers["cache-control"] == "no-store"
-    return response.json()
+    data = response.json()
+    assert len(data.pop("exerciseModules")) == 9
+    return data
 
 
 def test_only_instructors_get_the_summary(app_client, instructor, make_token):

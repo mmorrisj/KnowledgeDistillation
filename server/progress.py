@@ -9,8 +9,9 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import aggregate_order_by, insert
 from sqlalchemy.orm import Session
 
+from kd_course.exercises.codes import MODULES
 from server.auth import Identity
-from server.db import LessonProgress, QuizAttempt, Student
+from server.db import ExerciseResult, LessonProgress, QuizAttempt, Student
 
 # A student retrying a question never gets near this; a script stuck in a loop does.
 MAX_ATTEMPTS_PER_QUIZ = 100
@@ -118,4 +119,50 @@ def load_progress(session: Session, student_id: int) -> dict:
             f"{lesson_id}#{quiz_id}": record
             for (lesson_id, quiz_id), record in _quiz_records(session, student_id).items()
         },
+    }
+
+
+def record_exercises(
+    session: Session, student_id: int, module: str, results: dict[str, bool]
+) -> dict[str, bool]:
+    """Store what a completion code reported. Returns the module's stored results.
+
+    An exercise once reported as passed stays passed: a later code from a restarted
+    notebook, with less done, does not take anything away.
+    """
+    for exercise, passed in results.items():
+        statement = insert(ExerciseResult).values(
+            student_id=student_id, module=module, exercise=exercise, passed=passed
+        )
+        session.execute(
+            statement.on_conflict_do_update(
+                index_elements=[
+                    ExerciseResult.student_id,
+                    ExerciseResult.module,
+                    ExerciseResult.exercise,
+                ],
+                set_={
+                    "passed": sa.or_(ExerciseResult.passed, statement.excluded.passed),
+                    "reported_at": sa.func.now(),
+                },
+            )
+        )
+    return load_exercises(session, student_id).get(module, {})
+
+
+def load_exercises(session: Session, student_id: int) -> dict[str, dict[str, bool]]:
+    """For each module the student has reported, each exercise and whether it passed."""
+    rows = session.execute(
+        sa.select(ExerciseResult.module, ExerciseResult.exercise, ExerciseResult.passed).where(
+            ExerciseResult.student_id == student_id
+        )
+    )
+    stored: dict[str, dict[str, bool]] = {}
+    for module, exercise, passed in rows:
+        stored.setdefault(module, {})[exercise] = passed
+    # Present each module's exercises in the order its notebook has them.
+    return {
+        module: {name: stored[module].get(name, False) for name in names}
+        for module, names in MODULES.items()
+        if module in stored
     }

@@ -9,7 +9,7 @@ from collections.abc import Callable, Iterable
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from server.db import LessonProgress, QuizAttempt, Student
+from server.db import ExerciseResult, LessonProgress, QuizAttempt, Student
 
 # A spreadsheet treats a cell that starts with one of these as a formula or a command.
 _FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r", "\n")
@@ -156,8 +156,31 @@ def answers_csv(session: Session) -> str:
     )
 
 
+def exercises_csv(session: Session) -> str:
+    """One row per exercise a student has reported, from the codes they pasted in."""
+    rows = session.execute(
+        sa.select(
+            Student.id,
+            Student.external_id,
+            Student.name,
+            ExerciseResult.module,
+            ExerciseResult.exercise,
+            ExerciseResult.passed,
+            ExerciseResult.reported_at,
+        )
+        .join(ExerciseResult, ExerciseResult.student_id == Student.id)
+        .where(_LEARNER)
+        .order_by(*_BY_STUDENT, ExerciseResult.module, ExerciseResult.exercise)
+    )
+    return _csv(
+        ["student_id", "user_id", "name", "module", "exercise", "passed", "reported_at"],
+        ([*row[:5], "yes" if row[5] else "no", row[6].isoformat()] for row in rows),
+    )
+
+
 EXPORTS: dict[str, Callable[[Session], str]] = {
     "students": students_csv,
     "lessons": lessons_csv,
     "answers": answers_csv,
+    "exercises": exercises_csv,
 }

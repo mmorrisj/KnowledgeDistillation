@@ -16,6 +16,7 @@ from alembic.config import Config
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
+from kd_course.exercises.codes import MODULES, encode
 from server.config import Settings
 from server.main import create_app
 
@@ -52,6 +53,10 @@ def main() -> None:
     }
     (HERE / ".tracking-instructor-token").write_text(jwt.encode(teacher, key, algorithm="RS256"))
 
+    # A completion code as an exercise notebook would print it: two of Module 3's three pass.
+    passed = {name: name != "kl_divergence" for name in MODULES["03-white-box"]}
+    (HERE / ".tracking-code").write_text(encode("03-white-box", passed))
+
     config = Config(str(ROOT / "alembic.ini"))
     config.set_main_option("script_location", str(ROOT / "server/migrations"))
     config.set_main_option("sqlalchemy.url", database_url)
@@ -59,7 +64,10 @@ def main() -> None:
     engine = sa.create_engine(database_url)
     with engine.begin() as connection:
         connection.execute(
-            sa.text("TRUNCATE students, lesson_progress, quiz_attempts RESTART IDENTITY")
+            sa.text(
+                "TRUNCATE students, lesson_progress, quiz_attempts, exercise_results "
+                "RESTART IDENTITY"
+            )
         )
     engine.dispose()
 

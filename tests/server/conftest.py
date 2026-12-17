@@ -133,7 +133,10 @@ def engine(migrated: str):
     engine = make_engine(migrated)
     with engine.begin() as connection:
         connection.execute(
-            sa.text("TRUNCATE students, lesson_progress, quiz_attempts RESTART IDENTITY")
+            sa.text(
+                "TRUNCATE students, lesson_progress, quiz_attempts, exercise_results "
+                "RESTART IDENTITY"
+            )
         )
     yield engine
     engine.dispose()
