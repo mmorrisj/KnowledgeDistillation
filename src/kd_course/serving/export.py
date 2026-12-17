@@ -66,12 +66,43 @@ def save_classifier(trained: TrainedClassifier, label_names: list[str], path: st
     return folder
 
 
+def _torchao_quantization() -> Any:
+    """Import torchao's quantization module, quietly.
+
+    On import, torchao warns about GPU-only kernels it cannot load on a machine without
+    them. They are not used for 8-bit CPU inference, so those messages are held back here.
+    """
+    import logging
+
+    loggers = [logging.getLogger(name) for name in ("torchao", "torch.utils._pytree")]
+    levels = [logger.level for logger in loggers]
+    for logger in loggers:
+        logger.setLevel(logging.ERROR)
+    try:
+        from torchao import quantization
+    except ImportError as error:
+        raise ImportError(
+            "Making an 8-bit model needs the `torchao` package. Install the lab software "
+            "with `make install-labs`."
+        ) from error
+    finally:
+        for logger, level in zip(loggers, levels, strict=True):
+            logger.setLevel(level)
+    return quantization
+
+
 def quantize_int8(model: Any) -> Any:
-    """A copy of the model with its linear layers stored in 8 bits. Runs on CPU only."""
-    import torch
+    """A copy of the model with its linear layers stored in 8 bits. Runs on CPU only.
+
+    Weights are stored as 8-bit integers, and the numbers flowing between layers are
+    converted to 8 bits on the fly ("dynamic" quantization). Embeddings are left as they are.
+    """
+    quantization = _torchao_quantization()
 
     cpu_copy = copy.deepcopy(model).cpu().float().eval()
-    return torch.ao.quantization.quantize_dynamic(cpu_copy, {torch.nn.Linear}, dtype=torch.qint8)
+    # quantize_ changes the model it is given, which is why it gets a copy.
+    quantization.quantize_(cpu_copy, quantization.Int8DynamicActivationInt8WeightConfig())
+    return cpu_copy
 
 
 def model_size_mb(model: Any) -> float:

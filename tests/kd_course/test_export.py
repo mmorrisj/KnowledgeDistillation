@@ -68,6 +68,70 @@ def test_int8_model_is_smaller_and_still_answers_the_same(trained):
     assert predict(small, TRAIN.texts) == predict(trained, TRAIN.texts)
 
 
+def test_int8_model_stores_linear_weights_in_8_bits_and_leaves_embeddings_alone(trained):
+    quantized = quantize_int8(trained.model)
+    state = quantized.state_dict()
+    linear = [name for name, value in trained.model.state_dict().items() if value.dim() == 2]
+    assert linear
+    # Roughly a quarter of the bytes for the layers that were converted.
+    before = sum(
+        value.numel() * value.element_size() for value in trained.model.state_dict().values()
+    )
+    assert model_size_mb(quantized) * 1_048_576 < before
+    assert any("int8" in type(value).__name__.lower() for value in state.values())
+    embedding = next(m for m in quantized.modules() if type(m).__name__ == "Embedding")
+    assert (
+        embedding.weight.dtype.is_floating_point and type(embedding.weight).__name__ != "Int8Tensor"
+    )
+
+
+def test_quantizing_does_not_use_the_api_pytorch_is_removing(trained):
+    import warnings
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        small = quantize_int8(trained.model)
+        predict(
+            TrainedClassifier(model=small, tokenizer=trained.tokenizer, max_length=8),
+            TRAIN.texts[:2],
+        )
+    mentions = [str(w.message) for w in caught if "torch.ao.quantization" in str(w.message)]
+    assert mentions == []
+    assert not any("quantize_per_tensor" in str(w.message) for w in caught)
+
+
+def test_int8_model_can_be_saved_and_loaded_again(trained):
+    import copy
+    import io
+
+    import torch
+
+    quantized = quantize_int8(trained.model)
+    buffer = io.BytesIO()
+    torch.save(quantized.state_dict(), buffer)
+    buffer.seek(0)
+    again = copy.deepcopy(trained.model).cpu().float().eval()
+    again.load_state_dict(torch.load(buffer, weights_only=False), assign=True)
+    first = TrainedClassifier(model=quantized, tokenizer=trained.tokenizer, max_length=8)
+    second = TrainedClassifier(model=again, tokenizer=trained.tokenizer, max_length=8)
+    assert predict(first, TRAIN.texts) == predict(second, TRAIN.texts)
+
+
+def test_a_missing_torchao_is_explained(trained, monkeypatch):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def without_torchao(name, *args, **kwargs):
+        if name == "torchao" or name.startswith("torchao."):
+            raise ImportError("No module named 'torchao'")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", without_torchao)
+    with pytest.raises(ImportError, match="make install-labs"):
+        quantize_int8(trained.model)
+
+
 def test_quantizing_does_not_change_the_original_model(trained):
     before = model_size_mb(trained.model)
     quantize_int8(trained.model)

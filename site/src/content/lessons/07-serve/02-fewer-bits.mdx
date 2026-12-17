@@ -36,7 +36,7 @@ Drag the slider down. At 8 bits the rounded weights sit almost exactly on the or
 
 </div>
 
-Size falls in proportion to the bits. Speed is less predictable. On a CPU, 8-bit arithmetic is usually clearly faster. On a GPU, 4-bit weights are often slower, because they have to be unpacked before each use; there the gain is memory, not speed.
+Size falls in proportion to the bits, for the weights that are converted. Tools often leave some parts at full precision, such as the table of token embeddings, so a whole model at 8 bits is usually more than a quarter of its original size. Speed is less predictable. On a CPU, 8-bit arithmetic is usually clearly faster. On a GPU, 4-bit weights are often slower, because they have to be unpacked before each use; there the gain is memory, not speed.
 
 <PredictReveal
   client:load
@@ -44,7 +44,7 @@ Size falls in proportion to the bits. Speed is less predictable. On a CPU, 8-bit
   prompt="You quantize your student from 32 bits to 8 and its test accuracy moves from 78.4% to 78.1% on 1,000 messages. What do you conclude?"
   options={["Quantization cost 0.3 points of accuracy", "The change is too small to tell from no change at all", "The quantized model is broken"]}
 >
-  Too small to tell. On 1,000 messages the margin is well over two points, and a paired comparison of the two models will almost certainly include zero. That is the common result at 8 bits, and it is good news: a quarter of the size for no measurable loss. Had the drop been five points, the same comparison would have told you it was real.
+  Too small to tell. On 1,000 messages the margin is well over two points, and a paired comparison of the two models will almost certainly include zero. That is the common result at 8 bits, and it is good news: a much smaller model for no measurable loss. Had the drop been five points, the same comparison would have told you it was real.
 </PredictReveal>
 
 ## Always measure
