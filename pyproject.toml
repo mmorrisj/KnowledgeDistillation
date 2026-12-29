@@ -43,3 +43,5 @@ select = ["E", "F", "I", "UP", "B"]
 "labs/solutions/*" = ["B905"]
 # An exercise notebook imports what the student will need before they have used it.
 "labs/*/00_exercises.ipynb" = ["F401", "B905"]
+# The standalone examples are read as much as run: plain zip keeps them simple.
+"labs/examples/*" = ["B905"]

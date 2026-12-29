@@ -366,3 +366,123 @@ def test_notebook_cells_run(path, swapped):
                 f"{type(error).__name__}: {error}\n\n{first_lines}\n...",
                 pytrace=False,
             )
+
+
+def test_llm_training_data_example_with_a_teacher_that_behaves_like_one(
+    swapped, monkeypatch, capsys
+):
+    """The standalone example, with an LLM stand-in that is mostly right, sometimes wrong,
+    sometimes unusable, and that writes some messages off-type.
+
+    A random tiny model replies with noise, which would leave the interesting paths
+    (clean-up, round trip, the saved file) untested.
+    """
+    import json
+
+    from kd_course import teachers
+    from kd_course.results import default_results_dir
+
+    def true_label(text: str) -> int:
+        return next(
+            label
+            for label, phrases in PHRASES.items()
+            if any(text.startswith(phrase) for phrase in phrases)
+        )
+
+    seen = {"classified": 0, "written": 0}
+
+    def complete(self, prompts, max_new_tokens=16):
+        replies = []
+        for prompt in prompts:
+            if prompt.startswith("Write "):
+                name = prompt.split("of this type: ")[1].splitlines()[0]
+                label = LABELS.index(name)
+                other = (label + 1) % len(LABELS)
+                seen["written"] += 1
+                tag = f"written {seen['written']}"
+                replies.append(
+                    f"1. {PHRASES[label][0]} {tag} a\n"
+                    f'2. "{PHRASES[label][1]} {tag} b"\n'
+                    f"3. {PHRASES[label][0]} {tag} a\n"  # repeats item 1
+                    f"4. {PHRASES[other][0]} {tag} c\n"  # not the type asked for
+                    "Hope this helps!"
+                )
+            else:
+                text = prompt.rsplit("Message: ", 1)[1].splitlines()[0]
+                seen["classified"] += 1
+                label = true_label(text)
+                if seen["classified"] % 7 == 0:
+                    replies.append("I am not sure which type this is.")
+                elif seen["classified"] % 5 == 0:
+                    replies.append(LABELS[(label + 1) % len(LABELS)])  # a confident mistake
+                else:
+                    replies.append(f' "{LABELS[label].upper()}".')  # right, but untidy
+        return replies
+
+    monkeypatch.setattr(teachers.LocalTeacher, "complete", complete)
+
+    path = LABS / "examples" / "llm_training_data.ipynb"
+    notebook = nbformat.read(path, as_version=4)
+    namespace: dict = {"__name__": "__main__"}
+    for cell in notebook.cells:
+        if cell.cell_type == "code":
+            exec(compile(cell.source, path.name, "exec"), namespace)  # noqa: S102
+    printed = capsys.readouterr().out
+
+    # Labelling: untidy replies are read, unusable ones are counted and dropped.
+    answers, truth = namespace["answers"], namespace["hidden_truth"]
+    unusable = sum(answer is None for answer in answers)
+    assert unusable == len(answers) // 7
+    assert f"{unusable} of {len(answers)} replies could not be used." in printed
+    assert "UNUSABLE" in printed and "I am not sure" in printed
+    right = sum(a == t for a, t in zip(answers, truth, strict=True)) / len(answers)
+    assert 0.6 < right < 0.8
+    assert f"the LLM was right on {right:.1%}" in printed
+    assert "people:" in printed  # some of its mistakes are shown
+
+    # Clean-up: nothing unusable is kept, and nothing from the test or validation sets.
+    labelled = namespace["llm_labelled"]
+    assert len(labelled) == len(answers) - unusable
+    held_back = set(namespace["test"].texts) | set(namespace["validation"].texts)
+    assert not held_back & set(labelled.texts)
+
+    # Writing: only the hardest types were asked about; repeats and off-type messages go.
+    weak = namespace["weak_types"]
+    written = namespace["written"]
+    assert seen["written"] == len(weak)
+    assert set(written.labels) <= set(weak)
+    # Four were written per type: one repeats another, and one is off-type. The stand-in
+    # also errs during the round trip, so it rejects some good messages as well.
+    assert 1 <= len(written) <= 2 * len(weak)
+    asked_for, repeats = 4 * len(weak), len(weak)
+    rejected = asked_for - repeats - len(written)
+    assert rejected >= len(weak)  # at least every off-type message
+    assert f"The LLM wrote {asked_for} messages for {len(weak)} types." in printed
+    assert f"Removed {repeats} repeats and {rejected} that failed the round trip" in printed
+    pairs = zip(written.texts, written.labels, strict=True)
+    assert all(true_label(text) == label for text, label in pairs)
+    assert not any(text.startswith('"') for text in written.texts)
+
+    # Training: each classifier saw what the notebook says it saw.
+    human = namespace["human"]
+    assert len(namespace["with_labels"]) == len(human) + len(labelled)
+    assert len(namespace["with_written"]) == len(human) + len(labelled) + len(written)
+    for row in ["human labels only", "plus LLM labels", "plus LLM-written", "The LLM itself"]:
+        assert row in printed
+    assert "95% interval" in printed and "points" in printed
+
+    # The saved file: every example, with where it came from, readable without the course.
+    saved = default_results_dir() / "datasets" / "banking77_llm_built.jsonl"
+    rows = [json.loads(line) for line in saved.read_text(encoding="utf-8").splitlines()]
+    assert len(rows) == len(namespace["with_written"])
+    counts = {
+        source: sum(row["source"] == source for row in rows)
+        for source in ("human", "llm_label", "llm_written")
+    }
+    assert counts == {
+        "human": len(human),
+        "llm_label": len(labelled),
+        "llm_written": len(written),
+    }
+    assert all(row["label_name"] == LABELS[row["label"]] for row in rows)
+    assert not held_back & {row["text"] for row in rows}

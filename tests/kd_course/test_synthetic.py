@@ -100,3 +100,25 @@ def test_pick_examples_takes_the_same_number_from_every_class():
 def test_pick_examples_is_repeatable():
     gold = LabelledSet(texts=["a1", "a2", "b1", "b2"], labels=[0, 0, 1, 1])
     assert pick_examples(gold, ["a", "b"], seed=3) == pick_examples(gold, ["a", "b"], seed=3)
+
+
+def test_generate_examples_can_write_for_chosen_types_only():
+    teacher = FakeTeacher(["1. c one\n2. c two", "1. a one"])
+    generated = generate_examples(
+        teacher, ["a", "b", "c"], n_per_class=2, seed_examples={2: ["seed"]}, only_labels=[2, 0]
+    )
+    assert generated.texts == ["c one", "c two", "a one"]
+    assert generated.labels == [2, 2, 0]
+    assert len(teacher.prompts) == 2  # nothing was asked about type b
+    assert "this type: c" in teacher.prompts[0] and "- seed" in teacher.prompts[0]
+
+
+def test_generate_examples_refuses_a_type_that_does_not_exist():
+    with pytest.raises(ValueError, match="between 0 and 1"):
+        generate_examples(FakeTeacher([]), ["a", "b"], 2, {}, only_labels=[2])
+
+
+def test_generate_examples_for_no_types_writes_nothing():
+    teacher = FakeTeacher([])
+    assert len(generate_examples(teacher, ["a", "b"], 2, {}, only_labels=[])) == 0
+    assert teacher.prompts == []

@@ -113,3 +113,76 @@ def test_load_banking77_from_a_local_folder(tmp_path):
     assert bundle.train.labels == [0, 1, 0]
     assert bundle.test.texts == ["d"]
     assert bundle.label_names == ["card_arrival", "lost_card"]
+
+
+def test_training_file_round_trip(tmp_path):
+    import json
+
+    from kd_course.data import load_training_file, save_training_file
+
+    names = ["lost_card", "exchange_rate"]
+    human = LabelledSet(["my card is lost", "what is the rate"], [0, 1])
+    llm = LabelledSet(['a "quoted" message\nover two lines', "caf\u00e9 rate?"], [0, 1])
+    path = save_training_file(
+        tmp_path / "deep" / "train.jsonl", {"human": human, "llm_label": llm}, names
+    )
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    assert rows[0] == {
+        "text": "my card is lost",
+        "label": 0,
+        "label_name": "lost_card",
+        "source": "human",
+    }
+    assert [row["source"] for row in rows] == ["human", "human", "llm_label", "llm_label"]
+    assert "caf\u00e9" in path.read_text(encoding="utf-8")  # readable, not escaped
+
+    loaded = load_training_file(path, names)
+    assert loaded.texts == human.texts + llm.texts
+    assert loaded.labels == [0, 1, 0, 1]
+    only_llm = load_training_file(path, names, sources=["llm_label"])
+    assert only_llm.texts == llm.texts
+
+
+def test_training_file_is_checked_against_the_label_names(tmp_path):
+    from kd_course.data import load_training_file, save_training_file
+
+    path = save_training_file(tmp_path / "t.jsonl", {"human": LabelledSet(["x"], [1])}, ["a", "b"])
+    with pytest.raises(ValueError, match="line 1"):
+        load_training_file(path, ["a", "renamed"])
+    with pytest.raises(ValueError, match="label 2"):
+        save_training_file(tmp_path / "u.jsonl", {"human": LabelledSet(["x"], [2])}, ["a", "b"])
+    with pytest.raises(FileNotFoundError):
+        load_training_file(tmp_path / "absent.jsonl", ["a", "b"])
+
+
+def _many(n_classes=6, per_class=40):
+    train = LabelledSet(
+        [f"train {c} {i}" for c in range(n_classes) for i in range(per_class)],
+        [c for c in range(n_classes) for _ in range(per_class)],
+    )
+    test = LabelledSet([f"test {i}" for i in range(60)], [i % n_classes for i in range(60)])
+    return train, test
+
+
+def test_pool_is_mixed_so_a_first_slice_covers_every_type():
+    """Labs label only the first N pool messages; grouped by type, that would miss most types."""
+    train, test = _many()
+    splits = make_splits(train, test, labels_per_class=4, val_per_class=2, test_size=30)
+    per_class = 40 - 6
+    first_slice = splits.pool.labels[:per_class]  # as many as one whole type holds
+    assert set(first_slice) == set(range(6))
+    assert max(Counter(first_slice).values()) < per_class // 2
+    # Texts and labels stayed together through the mixing.
+    for text, label in zip(splits.pool.texts, splits.pool.labels, strict=True):
+        assert text.split()[1] == str(label)
+    assert Counter(splits.pool.labels) == Counter({c: per_class for c in range(6)})
+
+
+def test_mixing_the_pool_is_repeatable_and_leaves_the_gold_sets_alone():
+    train, test = _many()
+    first = make_splits(train, test, labels_per_class=4, val_per_class=2, test_size=30)
+    again = make_splits(train, test, labels_per_class=4, val_per_class=2, test_size=30)
+    assert first.pool.texts == again.pool.texts
+    other = make_splits(train, test, labels_per_class=4, val_per_class=2, test_size=30, seed=1)
+    assert first.pool.texts != other.pool.texts
+    assert first.gold_train.labels == [c for c in range(6) for _ in range(4)]
