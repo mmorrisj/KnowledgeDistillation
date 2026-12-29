@@ -5,6 +5,7 @@ from __future__ import annotations
 import random
 import re
 from collections import defaultdict
+from collections.abc import Sequence
 
 from kd_course.data import LabelledSet, _normalize
 from kd_course.teachers import Teacher, classify_with_teacher
@@ -78,15 +79,25 @@ def generate_examples(
     n_per_class: int,
     seed_examples: dict[int, list[str]],
     max_new_tokens: int = 400,
+    only_labels: Sequence[int] | None = None,
 ) -> LabelledSet:
-    """Have the teacher write up to `n_per_class` new messages for every type."""
+    """Have the teacher write up to `n_per_class` new messages for every type.
+
+    Give `only_labels` to write for some types only, for example the ones a student is
+    weakest on.
+    """
+    labels = list(range(len(label_names))) if only_labels is None else list(only_labels)
+    if any(not 0 <= label < len(label_names) for label in labels):
+        raise ValueError(f"Every label must be between 0 and {len(label_names) - 1}.")
+    if not labels:
+        return LabelledSet()
     prompts = [
-        build_generation_prompt(name, n_per_class, seed_examples.get(label, []))
-        for label, name in enumerate(label_names)
+        build_generation_prompt(label_names[label], n_per_class, seed_examples.get(label, []))
+        for label in labels
     ]
     replies = teacher.complete(prompts, max_new_tokens=max_new_tokens)
     generated = LabelledSet()
-    for label, reply in enumerate(replies):
+    for label, reply in zip(labels, replies, strict=True):
         for text in parse_generated(reply)[:n_per_class]:
             generated.texts.append(text)
             generated.labels.append(label)

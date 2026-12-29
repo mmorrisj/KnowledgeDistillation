@@ -166,6 +166,21 @@ For that, each lab still has to be run once on a GPU.
 
 Clear all outputs before committing a notebook.
 
+## Standalone examples
+
+These need none of the other labs. Run one on its own to see a single idea end
+to end.
+
+| Example | Notebook | Time |
+|---|---|---|
+| Build training data with an LLM, then train a small model on it | `examples/llm_training_data.ipynb` | roughly 20 min on one A10G, not yet timed; downloads about 16 GB of models |
+
+The example labels 1,500 unlabelled Banking77 messages with an open-weight LLM,
+cleans up the result, has the LLM write extra messages for the hardest types,
+trains a small classifier, and compares it with one trained on human labels
+alone. It saves the training data it built to
+`results/datasets/banking77_llm_built.jsonl`.
+
 ## Exercises
 
 Some modules have an exercise notebook as well as a lab. In an exercise notebook
