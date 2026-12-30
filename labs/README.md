@@ -150,7 +150,7 @@ For that, each lab still has to be run once on a GPU.
 | 2. Baselines and evaluation, exercises | `02_baselines/00_exercises.ipynb` | about 25 min; no GPU; stands alone |
 | 2. Baselines and evaluation | `02_baselines/01_baselines.ipynb` | 20 to 30 min |
 | 3. White-box distillation, exercises | `03_white_box/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
-| 3. White-box distillation | `03_white_box/01_white_box.ipynb` | about 45 min; needs the Module 2 results |
+| 3. White-box distillation | `03_white_box/01_white_box.ipynb` | about 45 min, not yet timed on an A10G (110 min on an L4, 90 of them teacher scoring); needs the Module 2 results |
 | 4. Black-box distillation, exercises | `04_black_box/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
 | 4. Black-box distillation | `04_black_box/01_black_box.ipynb` | about 45 min; needs the Module 2 results |
 | 5. LoRA and QLoRA, exercises | `05_lora/00_exercises.ipynb` | about 20 min; no GPU; stands alone |
@@ -214,7 +214,8 @@ mistake produces its hint.
 ## Running every lab in one sitting
 
 Use this to check a new GPU machine, or after changing the labs. Allow about
-five and a half hours.
+five and a half hours. On an L4 the labs and the example took about four and a half
+hours in all, unattended.
 
 1. Run the lab notebooks (the files named `01_...`) in this order: 1, 2, 3, 4, 5, 7, then 6, 8 and 9. Labs 3,
    4, 5 and 7 read results that earlier labs saved; Labs 6, 8 and 9 stand
