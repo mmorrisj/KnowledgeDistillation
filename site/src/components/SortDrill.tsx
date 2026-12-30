@@ -50,7 +50,7 @@ export default function SortDrill({ lessonId, id, categories, items }: Props) {
                 ))}
               </div>
               {choice && (
-                <p className="feedback" data-state={correct ? "right" : "wrong"}>
+                <p className="feedback" role="status" data-state={correct ? "right" : "wrong"}>
                   <strong>{correct ? "Correct." : `Not quite. It is ${item.answer}.`}</strong> {item.why}
                 </p>
               )}
