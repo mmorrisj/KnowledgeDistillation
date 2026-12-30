@@ -242,3 +242,6 @@ For each lab, write down:
 - any result that contradicts what the lesson predicted.
 
 Keep the `results` folder afterwards: it holds every score the labs saved.
+
+The last full run is recorded in
+[docs/gpu-test-2026-12-30.md](../docs/gpu-test-2026-12-30.md).
