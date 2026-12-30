@@ -34,7 +34,7 @@ When the notebook's last cell gives you a code, record it here. This box appears
 
 ## What the lab does
 
-1. **Scores every message with the teacher**: the pool, the gold sets and the test set. This is the slow step. The scores are saved, so it runs once.
+1. **Scores every message with the teacher**: the pool, the gold sets and the test set. This is the slow step: it took 90 minutes on an L4, a different GPU from the A10G the lab time assumes. The scores are saved, so it runs once.
 2. **Scores the teacher itself** using its top choice on the test set. This is the ceiling for this module.
 3. **Trains a student on the teacher's top answers** for the pool, treated as if they were labels. This uses only what a text API could have given you.
 4. **Trains a student on the teacher's probabilities**, with the distillation loss from lesson 3.4.
@@ -65,7 +65,7 @@ A small or unclear gain from probabilities over top answers is a legitimate resu
 | "No result named baseline_gold_616" | The Module 2 lab has not been run on this machine | Run the Module 2 lab first |
 | "The scores were computed for different texts" | The saved scores belong to a different split | Delete the named file and run the scoring cell again |
 | Out of memory during scoring | Another model is still on the GPU | Restart the notebook and run from the top; saved scores are kept |
-| Scoring is slower than expected | It is the slow step, and runs once | Leave it running; progress is printed every 500 messages |
+| Scoring is slower than expected | It is the slow step, and runs once | Leave it running; progress is printed every 500 messages. On an L4, expect about 90 minutes |
 
 </div>
 
