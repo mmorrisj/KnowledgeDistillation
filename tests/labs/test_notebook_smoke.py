@@ -353,6 +353,11 @@ def test_every_lab_has_a_smoke_test():
 
 @pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.parent.name)
 def test_notebook_cells_run(path, swapped):
+    run_notebook(path)
+
+
+def run_notebook(path) -> dict:
+    """Run a notebook's code cells in order and return the variables they leave behind."""
     notebook = nbformat.read(path, as_version=4)
     namespace: dict = {"__name__": "__main__"}
     cells = [cell.source for cell in notebook.cells if cell.cell_type == "code"]
@@ -366,6 +371,19 @@ def test_notebook_cells_run(path, swapped):
                 f"{type(error).__name__}: {error}\n\n{first_lines}\n...",
                 pytrace=False,
             )
+    return namespace
+
+
+def test_lab_3_compares_all_three_temperatures(swapped, capsys):
+    """Question 8c asks which temperature did best, so each one's score has to be shown."""
+    run_notebook(LABS / "02_baselines" / "01_baselines.ipynb")  # Lab 3 reads its results
+    capsys.readouterr()
+    namespace = run_notebook(LABS / "03_white_box" / "01_white_box.ipynb")
+
+    assert sorted(namespace["best_val"]) == [1.0, 2.0, 4.0]
+    printed = capsys.readouterr().out
+    for temperature, val_accuracy in namespace["best_val"].items():
+        assert f"T = {temperature}: best validation accuracy {val_accuracy:.1%}" in printed
 
 
 def test_llm_training_data_example_with_a_teacher_that_behaves_like_one(
