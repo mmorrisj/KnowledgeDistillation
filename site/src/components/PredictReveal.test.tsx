@@ -14,5 +14,7 @@ describe("PredictReveal", () => {
     expect(screen.getByText(/order never changes/)).toBeVisible();
     expect(screen.getByRole("button", { name: "Rises" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Stays at 0%" })).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Rises" })).toHaveAttribute("aria-expanded", "true");
+    expect(document.getElementById("predict-p1")).toHaveAttribute("role", "status");
   });
 });

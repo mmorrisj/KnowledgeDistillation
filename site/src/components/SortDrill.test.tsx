@@ -33,6 +33,7 @@ describe("SortDrill", () => {
     render(drill);
     await userEvent.click(item(0).getByRole("button", { name: "LoRA" }));
     expect(item(0).getByText(/Not quite\. It is Distillation\./)).toBeVisible();
+    expect(item(0).querySelector(".feedback")).toHaveAttribute("role", "status");
     expect(item(0).getByText(/where targets come from/)).toBeVisible();
     expect(screen.getByText("0 of 2 sorted correctly")).toBeVisible();
   });

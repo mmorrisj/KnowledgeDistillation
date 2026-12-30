@@ -24,6 +24,7 @@ export default function PredictReveal({ id, prompt, options, children }: Props) 
             type="button"
             className="btn choice"
             aria-pressed={option === choice}
+            aria-expanded={choice === option}
             aria-controls={revealId}
             onClick={() => setChoice(option)}
           >
@@ -32,7 +33,7 @@ export default function PredictReveal({ id, prompt, options, children }: Props) 
         ))}
       </div>
       {choice === null && <p className="feedback">Pick an answer to see what happens.</p>}
-      <div id={revealId} className="reveal" hidden={choice === null}>
+      <div id={revealId} className="reveal" role="status" hidden={choice === null}>
         {children}
       </div>
     </section>

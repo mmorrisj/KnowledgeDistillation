@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getProgressStore } from "../lib/progress";
 import "./components.css";
 
@@ -8,6 +8,7 @@ interface Props {
 
 export default function CompleteLesson({ lessonId }: Props) {
   const [done, setDone] = useState(false);
+  const doneRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const store = getProgressStore();
@@ -24,10 +25,18 @@ export default function CompleteLesson({ lessonId }: Props) {
     };
   }, [lessonId]);
 
+  // The button is removed once complete; keep the keyboard cursor on the
+  // completed message instead of letting focus fall back to the page body.
+  useEffect(() => {
+    if (done) doneRef.current?.focus();
+  }, [done]);
+
   return (
     <div className="complete" role="status">
       {done ? (
-        <span className="complete-done">Completed</span>
+        <span className="complete-done" ref={doneRef} tabIndex={-1}>
+          Completed
+        </span>
       ) : (
         <button type="button" className="btn btn-primary" onClick={() => void getProgressStore().completeLesson(lessonId)}>
           Mark lesson complete
