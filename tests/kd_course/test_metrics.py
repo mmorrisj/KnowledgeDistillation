@@ -5,6 +5,7 @@ np = pytest.importorskip("numpy")
 from kd_course.metrics import (  # noqa: E402
     accuracy,
     bootstrap_ci,
+    describe_gap,
     gap_closed,
     macro_f1,
     paired_bootstrap,
@@ -109,6 +110,38 @@ def test_gap_closed_can_exceed_one_or_go_negative():
 def test_gap_closed_is_undefined_when_the_teacher_is_no_better_than_the_baseline():
     assert gap_closed(0.80, 0.82, 0.80) is None
     assert gap_closed(0.80, 0.82, 0.75) is None
+
+
+def right_on(share: float, n: int = 1000) -> list[int]:
+    """Predictions that are right (0) on the first `share` of messages and wrong on the rest."""
+    right = round(share * n)
+    return [0] * right + [1] * (n - right)
+
+
+def test_describe_gap_gives_a_percentage_when_the_teacher_is_clearly_ahead():
+    text = describe_gap([0] * 1000, right_on(0.33), right_on(0.76), right_on(0.92))
+    assert text == "73% of the gap closed; student +43.0 points against the baseline"
+
+
+def test_describe_gap_says_when_there_is_no_gap():
+    text = describe_gap([0] * 1000, right_on(0.70), right_on(0.68), right_on(0.64))
+    assert text.startswith("no gap to close (teacher -6.0 points)")
+    assert "student -2.0 points against the baseline" in text
+
+
+def test_describe_gap_gives_no_percentage_when_the_teachers_lead_could_be_luck():
+    # The teacher is right on different messages from the baseline, and barely ahead overall.
+    teacher = right_on(0.708)[::-1]
+    text = describe_gap([0] * 1000, right_on(0.70), right_on(0.736), teacher)
+    assert text.startswith("gap too small for a percentage (teacher +0.8 points")
+    assert "student +3.6 points" in text
+    assert "%" not in text
+
+
+def test_describe_gap_says_when_the_student_beat_a_clearly_better_teacher():
+    text = describe_gap([0] * 1000, right_on(0.60), right_on(0.85), right_on(0.80))
+    assert "the student beat the teacher" in text
+    assert "%" not in text
 
 
 def test_summarize_reports_scores_intervals_and_unanswered_share():

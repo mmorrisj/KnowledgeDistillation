@@ -33,7 +33,9 @@ The useful summary is how much of the distance from the baseline to the teacher 
 
 > gap closed = (distilled − baseline) ÷ (teacher − baseline)
 
-A student that closes 100% of the gap matches the teacher. One that closes 0% gained nothing from it.
+A student that closes 100% of the gap matches the teacher. One that closes 0% gained nothing from it. One that closes more than 100% beat the teacher.
+
+The percentage is only useful when the teacher is clearly ahead. If the two are almost tied, you are dividing by a very small number, and a modest gain can come out as 450%. In that case, report the gain in points. The labs do this for you.
 
 <GapClosedCalculator client:load />
 
