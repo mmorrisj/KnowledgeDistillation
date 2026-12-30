@@ -16,7 +16,7 @@ import ExerciseCode from "../../../components/ExerciseCode.tsx";
 import Quiz from "../../../components/Quiz.tsx";
 import ReviewCard from "../../../components/ReviewCard.tsx";
 
-This lab produces the third number. It needs the results from the Module 2 lab, so run that first.
+This lab produces the third number. It needs the results from the Module 2 lab, so run that first. The lab time assumes an A10G. On an L4, allow about two hours, because scoring with the teacher alone took 90 minutes.
 
 ## First, write the loss yourself
 
@@ -34,7 +34,7 @@ When the notebook's last cell gives you a code, record it here. This box appears
 
 ## What the lab does
 
-1. **Scores every message with the teacher**: the pool, the gold sets and the test set. This is the slow step: it took 90 minutes on an L4, a different GPU from the A10G the lab time assumes. The scores are saved, so it runs once.
+1. **Scores every message with the teacher**: the pool, the gold sets and the test set. This is the slow step. The scores are saved, so it runs once.
 2. **Scores the teacher itself** using its top choice on the test set. This is the ceiling for this module.
 3. **Trains a student on the teacher's top answers** for the pool, treated as if they were labels. This uses only what a text API could have given you.
 4. **Trains a student on the teacher's probabilities**, with the distillation loss from lesson 3.4.
