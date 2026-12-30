@@ -130,6 +130,35 @@ def gap_closed(baseline: float, distilled: float, teacher: float) -> float | Non
     return (distilled - baseline) / (teacher - baseline)
 
 
+def describe_gap(
+    y_true: Sequence[int],
+    baseline_pred: Sequence[Prediction],
+    distilled_pred: Sequence[Prediction],
+    teacher_pred: Sequence[Prediction],
+) -> str:
+    """Gap closed in words, for one test set. A percentage only when it means something.
+
+    A share of a gap is misleading when the gap itself could be luck: dividing by a very
+    small number turns a modest gain into "450%". So the teacher is first compared with
+    the baseline on the same messages, and without a clear lead the gain is given in points.
+    """
+    teacher_lead = paired_bootstrap(accuracy, y_true, baseline_pred, teacher_pred)
+    baseline = accuracy(y_true, baseline_pred)
+    distilled = accuracy(y_true, distilled_pred)
+    teacher = accuracy(y_true, teacher_pred)
+    gain = f"student {(distilled - baseline) * 100:+.1f} points against the baseline"
+    lead = f"teacher {teacher_lead.difference * 100:+.1f} points"
+
+    gap = gap_closed(baseline, distilled, teacher)
+    if gap is None:
+        return f"no gap to close ({lead}); {gain}"
+    if teacher_lead.low <= 0:
+        return f"gap too small for a percentage ({lead}, could be luck); {gain}"
+    if distilled > teacher:
+        return f"all of the gap closed, and the student beat the teacher; {gain}"
+    return f"{gap:.0%} of the gap closed; {gain}"
+
+
 def summarize(
     y_true: Sequence[int],
     y_pred: Sequence[Prediction],

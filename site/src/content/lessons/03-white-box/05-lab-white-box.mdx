@@ -35,7 +35,7 @@ When the notebook's last cell gives you a code, record it here. This box appears
 ## What the lab does
 
 1. **Scores every message with the teacher**: the pool, the gold sets and the test set. This is the slow step. The scores are saved, so it runs once.
-2. **Scores the teacher itself** using its top choice on the test set. This is the ceiling for this module.
+2. **Scores the teacher itself** using its top choice on the test set. If it scores below your Module 2 baseline, there is no gap to close; see "If the teacher is behind the baseline" below.
 3. **Trains a student on the teacher's top answers** for the pool, treated as if they were labels. This uses only what a text API could have given you.
 4. **Trains a student on the teacher's probabilities**, with the distillation loss from lesson 3.4.
 5. **Compares everything**: baseline, both students, and the teacher, with intervals, gap closed, and paired tests.
@@ -50,11 +50,20 @@ Predict two things and write them down:
 
 ## Reading the results
 
-- **Gap closed.** Above zero means the teacher taught the student something. Compare your figure with your prediction.
+- **Gap closed.** Above zero means the teacher taught the student something. Compare your figure with your prediction. The lab gives a percentage only when the teacher is clearly ahead of the baseline. Otherwise it gives the student's gain or loss in points.
 - **Probabilities against top answers.** Both students saw the same messages and the same teacher. The only difference is whether the student saw the teacher's full distribution or just its first choice. The paired comparison tells you whether that difference is real. This is the measured value of dark knowledge on this task.
 - **The teacher's two scores.** The teacher's score from choosing the most likely type may differ a little from its Module 2 score, where it wrote out an answer. Scoring cannot produce an unusable reply, so it is often slightly higher.
 
 A small or unclear gain from probabilities over top answers is a legitimate result. It would tell you that for this task most of the teacher's value is in its answers, which is good news if your teacher is behind an API. Module 4 picks up from there.
+
+## If the teacher is behind the baseline
+
+This can happen, and it does not mean you made a mistake. In our own run the teacher scored 64% here and the baseline 70%, so the lab printed "no gap to close" for both students.
+
+- **What it tells you.** On this task, 616 good labels taught a small model more than a 7 billion parameter model knows from a prompt. Lesson 2.1 warned that this case matters.
+- **What to expect from the students.** They learn mostly from a teacher that is wrong more often than the baseline, so they may score below the baseline too. They can still beat the teacher, because scattered mistakes get outvoted and the gold labels help. In our run they reached 67% and 68%.
+- **What still counts.** Probabilities against top answers is a fair comparison whatever the teacher's score, because both students had the same teacher.
+- **What to do on a real project.** Stop and improve the teacher before training on it. Module 4 starts there: in our run, adding one example per type to the prompt took the same teacher from 63% to 73%, and a student trained on its labels then beat the baseline by 6 points.
 
 ## If something goes wrong
 

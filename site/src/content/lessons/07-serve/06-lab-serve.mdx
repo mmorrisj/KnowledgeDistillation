@@ -70,7 +70,7 @@ Predict and write down:
 - **CPU against GPU.** A small encoder is often fast enough on a CPU, which is a much cheaper machine. If the 8-bit CPU version meets your latency target, you may not need a GPU to serve it at all.
 - **Latency through the service against latency in the notebook.** The difference is the cost of the network and the web framework. For a model this small it can be a large share of the total.
 - **Student against teacher.** Accuracy and cost side by side. This is the measured version of the calculator in lesson 1.1. Remember the cost figure assumes a busy machine.
-- **The fallback table.** Find the lowest threshold at which the combined accuracy reaches the teacher's. The share sent at that row is roughly the fraction of the teacher's bill you would still pay.
+- **The fallback table.** Find the lowest threshold at which the combined accuracy reaches the teacher's. The share sent at that row is roughly the fraction of the teacher's bill you would still pay. If your student already beats the teacher, the lab picks a threshold of 0 and sends nothing. That is a real answer: you do not need the fallback, and sending messages to a weaker teacher can lower accuracy.
 
 ## If something goes wrong
 
